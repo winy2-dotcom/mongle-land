@@ -4,7 +4,9 @@
 <meta name="theme-color" content="#111111">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MP3 올인원">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
 <style>
 :root{--bg:#fff;--panel:#f5f5f6;--line:#e6e6e8;--fg:#151515;--sub:#7a7a80;--primary:#111;--on-primary:#fff;--accent:#e60012;--ok:#0f8a74;--ok-bg:#e6f5f1;--track:#e9e9ec;
@@ -50,6 +52,7 @@ h1{margin:0;font-size:24px;font-weight:900}
 .btn.secondary{background:var(--bg);color:var(--fg);border:1.5px solid var(--primary)}
 .btn:disabled{opacity:.35;cursor:not-allowed}
 .chip{appearance:none;font:inherit;font-size:13px;font-weight:500;padding:8px 6px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chip:disabled{opacity:.35;cursor:not-allowed}
 .chip.dark{background:var(--primary);color:var(--on-primary);border-color:var(--primary);font-weight:700}
 .mini{display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px}
 .mini2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -87,7 +90,7 @@ audio{width:100%}
     <p class="lead">파일은 어디에도 올라가지 않고 이 화면 안에서만 처리돼요.</p></header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab on" data-tab="p2">9초 자르기</button>
+    <button class="tab on" data-tab="p2">구간 자르기</button>
     <button class="tab" data-tab="p1">영상→MP3</button>
     <button class="tab" data-tab="p3">속도 조절</button>
     <button class="tab" data-tab="p4">영상+음악</button>
@@ -106,30 +109,39 @@ audio{width:100%}
   <!-- 2. 9초 자르기 -->
   <section class="panel" id="p2">
     <label class="drop"><input type="file" id="f2" accept="video/*,audio/*,.mp4,.mov,.webm,.mp3,.m4a,.wav">
-      <strong>영상 또는 음악 파일 고르기</strong><span>시작점부터 저장 9초 고정</span></label>
+      <strong>영상 또는 음악 파일 고르기</strong><span>시작점부터 9~20초, 1초 단위로</span></label>
     <div class="file" id="c2" hidden><div class="meta"><div class="name"></div><div class="size"></div></div></div>
 
     <div class="sect">
-      <div class="label">배속 <span style="font-weight:500">· 속도 올려도 저장은 9초</span></div>
-      <div class="seg">
-        <input type="radio" name="sp2" id="a10" value="1"><label for="a10"><b>×1.0</b><small>원래 속도</small></label>
-        <input type="radio" name="sp2" id="a11" value="1.1"><label for="a11"><b>×1.1</b><small>살짝</small></label>
-        <input type="radio" name="sp2" id="a12" value="1.2" checked><label for="a12"><b>×1.2</b><small>추천</small></label>
-        <input type="radio" name="sp2" id="a13" value="1.3"><label for="a13"><b>×1.3</b><small>빠르게</small></label>
+      <div class="label">저장 길이 <span style="font-weight:500">· 9~20초</span></div>
+      <div class="row" style="padding:10px 12px">
+        <button class="chip" type="button" id="outMinus" style="width:52px;font-size:18px;font-weight:700" aria-label="1초 줄이기">−</button>
+        <b id="outVal" style="font-size:22px;font-variant-numeric:tabular-nums">9초</b>
+        <button class="chip" type="button" id="outPlus" style="width:52px;font-size:18px;font-weight:700" aria-label="1초 늘리기">+</button>
+      </div>
+      <input type="range" id="outR" min="9" max="20" step="1" value="9" aria-label="저장 길이(초)">
+    </div>
+
+    <div class="sect">
+      <div class="label">배속 <span style="font-weight:500">· 속도 올려도 저장 길이는 그대로</span></div>
+      <div class="seg" style="grid-template-columns:repeat(3,1fr)">
+        <input type="radio" name="sp2" id="a100" value="1"><label for="a100"><b>×1.0</b><small>원래 속도</small></label>
+        <input type="radio" name="sp2" id="a105" value="1.05"><label for="a105"><b>×1.05</b><small>살짝</small></label>
+        <input type="radio" name="sp2" id="a110" value="1.1" checked><label for="a110"><b>×1.1</b><small>빠르게</small></label>
       </div>
     </div>
 
     <div class="sect">
       <div class="label">끝 처리</div>
       <div class="seg" style="grid-template-columns:1fr 1fr">
-        <input type="radio" name="end2" id="e_fade" value="1.5" checked><label for="e_fade"><b>페이드아웃</b><small>마지막 1.5초 서서히 작아짐</small></label>
-        <input type="radio" name="end2" id="e_cut" value="0"><label for="e_cut"><b>그냥 끊기</b><small>9초에서 바로 끝</small></label>
+        <input type="radio" name="end2" id="e_fade" value="3" checked><label for="e_fade"><b>페이드아웃</b><small>마지막 3초 서서히 작아짐</small></label>
+        <input type="radio" name="end2" id="e_cut" value="0"><label for="e_cut"><b>그냥 끊기</b><small>정한 길이에서 바로 끝</small></label>
       </div>
     </div>
 
     <div class="trim" id="trim2" hidden>
       <video id="pv2" playsinline controls preload="metadata"></video>
-      <div class="len"><span>저장 길이 <b id="selLen">9.0초</b></span><small id="fullLen">전체 0:00</small></div>
+      <div class="len"><span>저장 길이 <b id="selLen">9초</b></span><small id="fullLen">전체 0:00</small></div>
       <div class="pt">
         <div class="head"><span>시작</span><input class="time" id="startTxt" inputmode="decimal" aria-label="시작 시간"></div>
         <input type="range" id="startR" min="0" max="0" step="0.1" value="0" aria-label="시작 위치">
@@ -314,14 +326,14 @@ audio{width:100%}
   }));
 
   // ---------- 2. 9초 자르기 ----------
-  const OUT=9, vid=$('pv2'), sR=$('startR'), sT=$('startTxt'), eT=$('endTxt');
+  let OUT=9; const vid=$('pv2'), sR=$('startR'), sT=$('startTxt'), eT=$('endTxt');
   let dur=0, srcUrl2=null, stopAt=null;
   const sp2=()=>checked('sp2'), clip=()=>OUT*sp2();
   const endOf=s=>Math.min(dur,s+clip());
   function renderSel(){
     const s=+sR.value, e=endOf(s);
     sT.value=fmtPrec(s); eT.value=fmtPrec(e);
-    $('selLen').textContent=((e-s)/sp2()).toFixed(1)+'초';
+    $('selLen').textContent=Math.round((e-s)/sp2())+'초';
     $('endHint').textContent='(시작 + '+clip().toFixed(1)+'초 자동)';
   }
   function setStart(v){ v=Math.min(Math.max(0,dur-clip()),Math.max(0,v)); sR.value=v; renderSel(); }
@@ -342,6 +354,13 @@ audio{width:100%}
     vid.src=srcUrl2;
   });
   document.querySelectorAll('input[name=sp2]').forEach(r=>r.addEventListener('change',applySpeed2));
+  // 저장 길이 9~20초, 1초 단위
+  function setOut(n){ OUT=Math.max(9,Math.min(20,Math.round(n))); $('outVal').textContent=OUT+'초'; $('outR').value=OUT;
+    $('go2').textContent=OUT+'초 MP3 만들기'; $('outMinus').disabled=OUT<=9; $('outPlus').disabled=OUT>=20; applySpeed2(); }
+  $('outMinus').addEventListener('click',()=>setOut(OUT-1));
+  $('outPlus').addEventListener('click',()=>setOut(OUT+1));
+  $('outR').addEventListener('input',()=>setOut(+$('outR').value));
+  setOut(9);
   sR.addEventListener('input',()=>setStart(+sR.value));
   sR.addEventListener('change',()=>{try{vid.currentTime=+sR.value;}catch(_){}});
   sT.addEventListener('change',()=>{const v=parseT(sT.value);isNaN(v)?renderSel():setStart(v);});
@@ -365,8 +384,8 @@ audio{width:100%}
     const fade=checked('end2');
     setStage('자르는 중',20); const ab=await render(dec,{t0,t1,speed:sp,fade});
     const blob=await toMp3(ab,25);
-    const tag='_'+fmtTime(t0).replace(':','m')+'s';
-    return {kind:'mp3',blob,ext:'mp3',base:stripExt(f.name)+tag+(sp!==1?'_x'+sp:''),facts:[ab.duration.toFixed(1)+'초','×'+sp,fade>0?'페이드아웃':'그냥 끊기','320kbps']};
+    const tag='_'+fmtTime(t0).replace(':','m')+'s_'+OUT+'초';
+    return {kind:'mp3',blob,ext:'mp3',base:stripExt(f.name)+tag+(sp!==1?'_x'+sp:''),facts:[Math.round(ab.duration)+'초','×'+sp,fade>0?'페이드아웃':'그냥 끊기','320kbps']};
   }));
 
   // ---------- 3. 속도 조절 ----------
