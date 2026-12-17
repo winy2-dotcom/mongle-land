@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>수지구청 사거리 신호등</title>
+  <meta name="description" content="수지구청 사거리 횡단보도 파란불·빨간불 시각을 180초 고정 주기로 계산하는 신호등" />
+  <meta name="theme-color" content="#0c0f14" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="수지신호등" />
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #151a22;
+      --surface-2: #1d2430;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5f8;
+      --muted: #8b95a5;
+      --red: #ff3b4e;
+      --red-glow: rgba(255, 59, 78, 0.55);
+      --red-dim: #3a1419;
+      --green: #00e676;
+      --green-glow: rgba(0, 230, 118, 0.55);
+      --green-dim: #0f3523;
+      --amber: #ffb300;
+      --accent: #38bdf8;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #eef2f6;
+        --surface: #ffffff;
+        --surface-2: #f4f7fb;
+        --border: rgba(15, 23, 42, 0.08);
+        --text: #0f172a;
+        --muted: #64748b;
+        --red-dim: #3c181d;
+        --green-dim: #123826;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+    }
+
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-block p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .clock-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .main-grid {
+        grid-template-columns: 240px 1fr;
+        align-items: stretch;
+      }
+    }
+
+    /* 신호등 본체 */
+    .signal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .housing {
+      background: #14171c;
+      border: 3px solid #2b323d;
+      border-radius: 36px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: row;
+      gap: 18px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.6), 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    @media (min-width: 640px) {
+      .housing {
+        flex-direction: column;
+        gap: 16px;
+        padding: 18px 20px;
+      }
+    }
+
+    .lamp {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.22s ease;
+      border: 3px solid #232832;
+    }
+
+    .lamp.red {
+      background: var(--red-dim);
+      color: rgba(255, 59, 78, 0.22);
+    }
+
+    .lamp.red.on {
+      background: radial-gradient(circle at 38% 35%, #ff7a87, var(--red) 62%, #b81224 100%);
+      color: #fff;
+      box-shadow: 0 0 28px var(--red-glow), 0 0 60px rgba(255, 59, 78, 0.25);
+      border-color: rgba(255, 160, 170, 0.5);
+    }
+
+    .lamp.green {
+      background: var(--green-dim);
+      color: rgba(0, 230, 118, 0.22);
+    }
+
+    .lamp.green.on {
+      background: radial-gradient(circle at 38% 35%, #7affb8, var(--green) 62%, #009c4f 100%);
+      color: #032615;
+      box-shadow: 0 0 28px var(--green-glow), 0 0 60px rgba(0, 230, 118, 0.25);
+      border-color: rgba(160, 255, 205, 0.55);
+    }
+
+    .lamp.green.blink {
+      animation: blinkLamp 0.7s infinite;
+    }
+
+    @keyframes blinkLamp {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.28; }
+    }
+
+    .lamp svg {
+      width: 44px;
+      height: 44px;
+      fill: currentColor;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .state-badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: -0.01em;
+    }
+
+    .state-badge.red {
+      background: rgba(255, 59, 78, 0.14);
+      color: var(--red);
+    }
+
+    .state-badge.green {
+      background: rgba(0, 230, 118, 0.16);
+      color: #00c853;
+    }
+
+    /* 카운트다운 카드 */
+    .timer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .timer-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .countdown {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 54px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      margin: 4px 0 6px;
+    }
+
+    .countdown.red { color: var(--red); }
+    .countdown.green { color: #00c853; }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s linear, background-color 0.25s ease;
+    }
+
+    .next-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .mini-stat {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+
+    .mini-stat .k {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .mini-stat .v {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* 현장 보정 카드 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .card-head span {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sync-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-sync {
+      padding: 13px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-sync.red {
+      background: rgba(255, 59, 78, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(255, 59, 78, 0.35);
+    }
+
+    .btn-sync.green {
+      background: rgba(0, 230, 118, 0.15);
+      color: #00c853;
+      border: 1px solid rgba(0, 230, 118, 0.35);
+    }
+
+    .sync-status {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* 주기 설정 */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stepper-box {
+      background: var(--surface-2);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stepper-box .label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stepper button {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .stepper .val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ghost {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-report {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #08121e;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .log-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .log-list li {
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+      line-height: 1.4;
+    }
+
+    .log-list strong {
+      color: var(--text);
+    }
+
+    /* 웹(PWA)에서 prompt: 링크 대신 문구를 복사했을 때 보여주는 안내 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      max-width: calc(100vw - 32px);
+      background: rgba(15, 23, 42, 0.94);
+      color: #f3f5f8;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-block">
+        <h1>🚦 수지구청 사거리 신호등</h1>
+        <p id="modelSubtitle">180초 주기 · 파란불 48초 / 빨간불 132초 (가설)</p>
+      </div>
+      <div class="clock-pill" id="nowClock">--:--:--</div>
+    </div>
+
+    <div class="main-grid">
+      <!-- 신호등 -->
+      <div class="signal-card">
+        <div class="housing">
+          <!-- 빨간불 (정지) -->
+          <div class="lamp red" id="lampRed" aria-label="빨간불">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="4.5" r="2.2" />
+              <path d="M9.5 8.5c0-.8.7-1.5 1.5-1.5h2c.8 0 1.5.7 1.5 1.5v5.5h-1.2v6.5h-1.1v-5.5h-.4v5.5h-1.1v-6.5H9.5V8.5z" />
+            </svg>
+          </div>
+          <!-- 파란불 (보행) -->
+          <div class="lamp green" id="lampGreen" aria-label="파란불">
+            <svg viewBox="0 0 24 24">
+              <circle cx="13" cy="4.2" r="2.1" />
+              <path d="M10.2 8.2l2.3-1 2.2 1.7 2.5 1-.6 1.5-2.7-1.1-1-.8-.7 3.2 2.4 2.5.9 5.1-1.7.3-.8-4.5-2.2-2.1-1.5 3.1-2.6 2.8-1.2-1.1 2.3-2.5 1.7-3.9.6-2.8-2 .9-.7 2.3-1.4-.6 1-2.8c.2-.6.6-1 1.2-1.2z" />
+            </svg>
+          </div>
+        </div>
+        <div class="badge-row">
+          <span class="state-badge red" id="stateBadge">빨간불 대기</span>
+        </div>
+      </div>
+
+      <!-- 카운트다운 -->
+      <div class="timer-card">
+        <div>
+          <div class="timer-label" id="timerLabel">다음 파란불까지 남은 시간</div>
+          <div class="countdown red" id="countdown">--:--</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="next-grid">
+          <div class="mini-stat">
+            <div class="k">다음 파란불</div>
+            <div class="v" id="nextGreenAt">--:--:--</div>
+          </div>
+          <div class="mini-stat">
+            <div class="k">다음 빨간불</div>
+            <div class="v" id="nextRedAt">--:--:--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 현장 보정 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>현장 싱크 맞추기 (현재 시간대만 적용)</h2>
+        <span id="syncTag">아침 기준 (07:23:47 파란불)</span>
+      </div>
+      <div class="sync-buttons">
+        <button class="btn-sync red" id="btnSyncRed">🔴 지금 빨간불 켜짐!</button>
+        <button class="btn-sync green" id="btnSyncGreen">🟢 지금 파란불 켜짐!</button>
+      </div>
+      <div class="sync-status" id="syncStatus">
+        매일 07시엔 아침 기준(07:23:47 파란불), 18시엔 저녁 기준(19:03:47 파란불)으로 자동 전환돼요.
+      </div>
+    </div>
+
+    <!-- 주기 미세 조정 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>주기 설정</h2>
+        <span>필요할 때만 조절</span>
+      </div>
+      <div class="settings-grid">
+        <div class="stepper-box">
+          <div class="label">전체 1주기 (초)</div>
+          <div class="stepper">
+            <button id="cycleMinus" aria-label="주기 1초 감소">-</button>
+            <span class="val" id="cycleVal">180초</span>
+            <button id="cyclePlus" aria-label="주기 1초 증가">+</button>
+          </div>
+        </div>
+        <div class="stepper-box">
+          <div class="label">파란불 길이 (초)</div>
+          <div class="stepper">
+            <button id="greenMinus" aria-label="파란불 1초 감소">-</button>
+            <span class="val" id="greenVal">48초</span>
+            <button id="greenPlus" aria-label="파란불 1초 증가">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="footer-actions">
+        <button class="btn-ghost" id="btnReset">현재 시간대 기본 기준으로 되돌리기</button>
+        <a class="btn-report" href="prompt:수지구청 사거리 신호등 미니앱에서 시간 체크한 결과 알려줄게!">석탱에게 결과 보내기</a>
+      </div>
+    </div>
+
+    <!-- 수집 기록 -->
+    <div class="card">
+      <div class="card-head">
+        <h2>지금까지 모은 실측 데이터 (가장 빠른 아침 기준 사용)</h2>
+        <span>4건</span>
+      </div>
+      <ul class="log-list">
+        <li><strong>12/16(수)</strong> 07:23:47 파란불 시작 · 07:24:15 잔여 20초 → 약 07:24:35 빨간불 (파란불 48초)</li>
+        <li><strong>12/18(금) ★</strong> 07:29:47 파란불 (12/16 07:23:47과 오차 0초! 아침 180초 주기 확정)</li>
+        <li><strong>12/17(목)</strong> 07:21:36 빨간불 시작 (180초 주기)</li>
+        <li><strong>12/17(목) 저녁</strong> 19:03:47 파란불 시작 (서영 님 제보) → 아침 기준 대비 60초 차이</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const MORNING_REF_SEC = 7 * 3600 + 21 * 60 + 35; // 07:21:35 빨간불 시작 (07:23:47 파란불)
+    const EVENING_GREEN_SEC = 19 * 3600 + 3 * 60 + 47; // 19:03:47 파란불 시작
+    const DEFAULT_CYCLE_SEC = 180;
+    const DEFAULT_GREEN_SEC = 48;
+
+    const KEYS = {
+      ref: "suji_ref_sec",
+      cycle: "suji_cycle_sec",
+      green: "suji_green_sec",
+      note: "suji_sync_note",
+      syncSlot: "suji_sync_slot"
+    };
+
+    function fmtDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getCurrentSlotInfo(now = new Date()) {
+      const h = now.getHours();
+      if (h >= 7 && h < 18) {
+        return {
+          mode: "morning",
+          slotKey: `${fmtDate(now)}-morning`,
+          label: "아침 기준 (07:23:47 파란불)",
+          shortLabel: "출근 모드 · 07:00~18:00"
+        };
+      }
+      // 18:00~23:59는 오늘 evening, 00:00~06:59는 전날 evening 이어감
+      const baseDate = new Date(now);
+      if (h < 7) baseDate.setDate(baseDate.getDate() - 1);
+      return {
+        mode: "evening",
+        slotKey: `${fmtDate(baseDate)}-evening`,
+        label: "저녁 기준 (19:03:47 파란불)",
+        shortLabel: "퇴근 모드 · 18:00~07:00"
+      };
+    }
+
+    function readNum(key, fallback) {
+      const v = localStorage.getItem(key);
+      if (v === null) return fallback;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function pad2(n) {
+      return String(Math.floor(n)).padStart(2, "0");
+    }
+
+    function fmtClock(totalSec) {
+      const s = ((Math.floor(totalSec) % 86400) + 86400) % 86400;
+      const hh = Math.floor(s / 3600);
+      const mm = Math.floor((s % 3600) / 60);
+      const ss = s % 60;
+      return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
+    }
+
+    function fmtCountdown(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const mm = Math.floor(s / 60);
+      const ss = s % 60;
+      return `${pad2(mm)}:${pad2(ss)}`;
+    }
+
+    function getDefaultRef(mode, cycle, green) {
+      if (mode === "morning") return MORNING_REF_SEC;
+      const redDur = cycle - green;
+      return (EVENING_GREEN_SEC - redDur + 86400) % 86400;
+    }
+
+    function getState() {
+      const cycle = Math.max(30, readNum(KEYS.cycle, DEFAULT_CYCLE_SEC));
+      const green = Math.min(cycle - 5, Math.max(5, readNum(KEYS.green, DEFAULT_GREEN_SEC)));
+      const slot = getCurrentSlotInfo();
+      const defaultRef = getDefaultRef(slot.mode, cycle, green);
+      const isSlotSynced = localStorage.getItem(KEYS.syncSlot) === slot.slotKey;
+      const ref = isSlotSynced ? readNum(KEYS.ref, defaultRef) : defaultRef;
+      const note = isSlotSynced
+        ? (localStorage.getItem(KEYS.note) || "현장 보정됨")
+        : slot.label;
+      return { cycle, green, ref, note, slot, defaultRef, isSlotSynced };
+    }
+
+    function renderSettings() {
+      const { cycle, green, note, slot } = getState();
+      const red = cycle - green;
+      document.getElementById("cycleVal").textContent = `${cycle}초`;
+      document.getElementById("greenVal").textContent = `${green}초`;
+      document.getElementById("modelSubtitle").textContent =
+        `${slot.shortLabel} · ${cycle}초 주기 (${green}/${red})`;
+      document.getElementById("syncTag").textContent = note;
+    }
+
+    function tick() {
+      const now = new Date();
+      const nowSec =
+        now.getHours() * 3600 +
+        now.getMinutes() * 60 +
+        now.getSeconds() +
+        now.getMilliseconds() / 1000;
+
+      document.getElementById("nowClock").textContent = fmtClock(nowSec);
+
+      const { cycle, green, ref } = getState();
+      const redDur = cycle - green;
+      // ref는 빨간불 시작 시각. elapsed in [0, cycle)
+      const elapsed = (((nowSec - ref) % cycle) + cycle) % cycle;
+
+      const lampRed = document.getElementById("lampRed");
+      const lampGreen = document.getElementById("lampGreen");
+      const stateBadge = document.getElementById("stateBadge");
+      const timerLabel = document.getElementById("timerLabel");
+      const countdown = document.getElementById("countdown");
+      const progressFill = document.getElementById("progressFill");
+      const nextGreenAt = document.getElementById("nextGreenAt");
+      const nextRedAt = document.getElementById("nextRedAt");
+
+      if (elapsed < redDur) {
+        // 빨간불 구간
+        const rem = redDur - elapsed;
+        const pct = (rem / redDur) * 100;
+        const nextGreenSec = nowSec + rem;
+        const nextRedSec = nextGreenSec + green;
+
+        lampRed.classList.add("on");
+        lampGreen.classList.remove("on", "blink");
+        stateBadge.className = "state-badge red";
+        stateBadge.textContent = "빨간불 · 대기";
+        timerLabel.textContent = "다음 파란불까지 남은 시간";
+        countdown.className = "countdown red";
+        countdown.textContent = fmtCountdown(rem);
+        progressFill.style.width = `${pct}%`;
+        progressFill.style.backgroundColor = "var(--red)";
+        nextGreenAt.textContent = fmtClock(nextGreenSec);
+        nextRedAt.textContent = fmtClock(nextRedSec);
+      } else {
+        // 파란불 구간
+        const inGreen = elapsed - redDur;
+        const rem = green - inGreen;
+        const pct = (rem / green) * 100;
+        const nextRedSec = nowSec + rem;
+        const nextGreenSec = nextRedSec + redDur;
+
+        lampRed.classList.remove("on");
+        lampGreen.classList.add("on");
+        if (rem <= 10) {
+          lampGreen.classList.add("blink");
+        } else {
+          lampGreen.classList.remove("blink");
+        }
+        stateBadge.className = "state-badge green";
+        stateBadge.textContent = rem <= 10 ? "파란불 · 곧 끝남" : "파란불 · 보행";
+        timerLabel.textContent = "파란불 남은 시간";
+        countdown.className = "countdown green";
+        countdown.textContent = fmtCountdown(rem);
+        progressFill.style.width = `${pct}%`;
+        progressFill.style.backgroundColor = "var(--green)";
+        nextRedAt.textContent = fmtClock(nextRedSec);
+        nextGreenAt.textContent = fmtClock(nextGreenSec);
+      }
+    }
+
+    function syncNow(type) {
+      const now = new Date();
+      const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const { cycle, green, slot, defaultRef } = getState();
+      const redDur = cycle - green;
+
+      const newRef = type === "red" ? nowSec : (nowSec - redDur + 86400) % 86400;
+      const diffFromDefault = (((newRef - defaultRef) % cycle) + cycle) % cycle;
+      const signedDiff = diffFromDefault > cycle / 2 ? diffFromDefault - cycle : diffFromDefault;
+
+      const label = type === "red" ? "빨간불" : "파란불";
+      const note = `${fmtClock(nowSec)} ${label} 맞춤 (차이 ${signedDiff >= 0 ? "+" : ""}${signedDiff}초)`;
+
+      localStorage.setItem(KEYS.ref, String(newRef));
+      localStorage.setItem(KEYS.note, note);
+      localStorage.setItem(KEYS.syncSlot, slot.slotKey);
+
+      document.getElementById("syncStatus").textContent =
+        `방금(${fmtClock(nowSec)}) ${label} 시작으로 맞췄어요! ${slot.label}과는 ${Math.abs(signedDiff)}초 차이예요.`;
+      renderSettings();
+      tick();
+    }
+
+    document.getElementById("btnSyncRed").addEventListener("click", () => syncNow("red"));
+    document.getElementById("btnSyncGreen").addEventListener("click", () => syncNow("green"));
+
+    document.getElementById("cycleMinus").addEventListener("click", () => {
+      const { cycle } = getState();
+      localStorage.setItem(KEYS.cycle, String(Math.max(30, cycle - 1)));
+      renderSettings();
+      tick();
+    });
+    document.getElementById("cyclePlus").addEventListener("click", () => {
+      const { cycle } = getState();
+      localStorage.setItem(KEYS.cycle, String(cycle + 1));
+      renderSettings();
+      tick();
+    });
+    document.getElementById("greenMinus").addEventListener("click", () => {
+      const { green } = getState();
+      localStorage.setItem(KEYS.green, String(Math.max(5, green - 1)));
+      renderSettings();
+      tick();
+    });
+    document.getElementById("greenPlus").addEventListener("click", () => {
+      const { cycle, green } = getState();
+      localStorage.setItem(KEYS.green, String(Math.min(cycle - 5, green + 1)));
+      renderSettings();
+      tick();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      localStorage.removeItem(KEYS.ref);
+      localStorage.removeItem(KEYS.cycle);
+      localStorage.removeItem(KEYS.green);
+      localStorage.removeItem(KEYS.note);
+      localStorage.removeItem(KEYS.syncSlot);
+      const slot = getCurrentSlotInfo();
+      document.getElementById("syncStatus").textContent =
+        `${slot.label}으로 되돌렸어요.`;
+      renderSettings();
+      tick();
+    });
+
+    // 석탱에게 결과 보내기: 피클 앱 안에서는 prompt: 링크를 그대로 쓰고,
+    // 일반 브라우저(PWA)에서는 같은 문구를 클립보드에 복사해 준다.
+    const reportLink = document.querySelector(".btn-report");
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    reportLink.addEventListener("click", (event) => {
+      if (/Pickle/i.test(navigator.userAgent)) return;
+      event.preventDefault();
+      const text = (reportLink.getAttribute("href") || "").replace(/^prompt:/, "");
+      const done = () => showToast("결과 문구를 복사했어요 · 석탱에게 붙여넣어 보내세요");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => { if (fallbackCopy(text)) done(); });
+      } else if (fallbackCopy(text)) {
+        done();
+      }
+    });
+
+    renderSettings();
+    tick();
+    setInterval(tick, 250);
+
+    // 서비스 워커: 오프라인 캐시 + 새 버전 자동 반영
+    if ("serviceWorker" in navigator) {
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || reloading) return;
+        reloading = true;
+        window.location.reload();
+      });
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible") return;
+        navigator.serviceWorker.getRegistration().then((reg) => {
+          if (reg) reg.update().catch(() => {});
+        }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
