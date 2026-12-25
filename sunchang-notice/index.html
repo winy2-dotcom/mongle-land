@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#2D5A3D">
 <title>순창군청 공고</title>
-<meta name="description" content="순창군청에 새로 올라온 공고만 모아 큰 글씨로 보여 주는 목록이에요.">
+<meta name="description" content="순창군청에 새로 올라온 공고를 모아 원문 본문과 첨부파일까지 바로 볼 수 있게 정리한 목록이에요.">
 <meta name="application-name" content="순창군청 공고">
 <!-- 캐시 방지: 새 버전 파일이 올라오면 폰이 예전 화면을 붙잡지 않게 해요 -->
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -14,15 +14,21 @@
 <meta http-equiv="Expires" content="0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232D5A3D'/%3E%3Ctext x='32' y='45' font-size='36' font-weight='800' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%EC%88%9C%3C/text%3E%3C/svg%3E">
 <!--
-  순창군청 공고 · v0.2 초간결 공고 리스트판 (2026-12-25 18:00 기준)
-  - 단일 HTML 파일, 외부 라이브러리 없음
+  순창군청 공고 · v0.3 원문 본문 바로 보기판 (2026-12-25 19:10 기준)
+  - 단일 HTML 파일, 외부 라이브러리 없음 · 서비스워커 없음
   - 갱신 방법: 아래 <script> 첫머리의 META(updatedAt·newSince)와 NOTICES 배열만 바꾸면 됩니다.
-  - 담은 글: 2026-12-25 18시에 확인한 순창군청 게시판 글 중 '공고'만 추림
+      · NOTICES 각 항목: board, id/no, gosiNo, title, dept, date, period, url(시험/채용)
+        + body(원문 본문 — 줄바꿈 \n 으로 구분)
+        + attachments([{name, url}] — url이 비면 "원문 페이지에서 첨부파일 확인"으로 표시)
+        + summary([{k, v}] — 선택: 첨부 공고문의 주요 내용)
+        + note(선택: 본문이 짧을 때 붙이는 안내 문구)
+  - 담은 글: 2026-12-25 18시에 확인한 순창군청 게시판 글 중 '공고'만 24건
     · 고시/공고 게시판(eminwon) 공고 19건 — '고시' 1건(제2026-243호)은 제외
     · 시험/채용 게시판 공고 5건 (제목이 '…공고'인 글)
     · 공지사항 게시판 글 5건은 제외 (경천 공중화장실 글은 고시/공고 14946과 같은 건이라 한 번만)
-  - '원문 보기'는 같은 창에서 바로 열립니다(새 탭/새 창으로 여는 설정 없음 — 스마트폰 인앱 뷰어에서 새 창이 막혀
-    아무 반응이 없던 문제를 고치기 위함).
+  - 본문·첨부파일 목록은 각 원문 페이지에서 2026-12-25 19시경 직접 확인한 내용입니다.
+    · 개인 성명·휴대폰 번호는 넣지 않았고, 부서명과 사무실(대표) 전화번호만 남겼습니다.
+  - 모든 링크는 같은 창에서 열립니다(새 탭/새 창으로 여는 설정 없음).
   - 확인한 공식 게시판
     · 고시/공고  https://eminwon.sunchang.go.kr/emwp/jsp/ofr/OfrNotAncmtLSub.jsp?not_ancmt_se_code=01,02,03,04,05
     · 시험/채용  https://www.sunchang.go.kr/board/post/list.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a
@@ -187,30 +193,202 @@
     line-height:1.4;
     letter-spacing:-.2px;
   }
-  .btn-go{
+
+  /* ── '내용 바로 보기' 토글 ─────────────────── */
+  .more{margin-top:11px;}
+  .btn-more{
     display:flex;
     align-items:center;
     justify-content:center;
     gap:8px;
     width:100%;
     min-height:54px;
-    margin-top:11px;
     padding:8px 14px;
     background:var(--green);
     color:#fff;
     border-radius:14px;
     box-shadow:0 3px 0 #1F412B;
-    text-decoration:none;
     font-weight:800;
     font-size:19px;
     line-height:1.25;
     letter-spacing:-.2px;
     word-break:keep-all;
+    list-style:none;
+    cursor:pointer;
+    user-select:none;
+    -webkit-tap-highlight-color:transparent;
     transition:transform .06s ease, box-shadow .06s ease, background .12s ease;
   }
-  .btn-go:hover{background:#2A5338;}
-  .btn-go:active{transform:translateY(2px);box-shadow:0 1px 0 #1F412B;}
-  .btn-go:focus-visible{outline:3px solid var(--focus);outline-offset:3px;}
+  .btn-more::-webkit-details-marker{display:none;}
+  .btn-more::marker{content:"";}
+  .btn-more::after{content:"▼";font-size:14px;line-height:1;}
+  .more[open] > .btn-more{background:var(--green-dark);box-shadow:0 3px 0 #163824;}
+  .more[open] > .btn-more::after{content:"▲";}
+  .btn-more:hover{background:#2A5338;}
+  .btn-more:active{transform:translateY(2px);box-shadow:0 1px 0 #1F412B;}
+  .btn-more:focus-visible{outline:3px solid var(--focus);outline-offset:3px;}
+  .more-close{display:none;}
+  .more[open] .more-open{display:none;}
+  .more[open] .more-close{display:inline;}
+
+  .more-body{
+    margin-top:10px;
+    padding:12px 12px 13px;
+    background:#FBFBF8;
+    border:1.5px solid #DCE6DC;
+    border-radius:14px;
+  }
+  .sec-title{
+    margin:14px 0 0;
+    padding-left:8px;
+    border-left:4px solid var(--green);
+    font-size:15.5px;
+    font-weight:800;
+    color:var(--green-dark);
+    line-height:1.4;
+    letter-spacing:-.1px;
+  }
+  .sec-title:first-child{margin-top:0;}
+  .sec-count{font-weight:700;color:var(--ink-soft);font-size:15px;}
+  .body-text p{
+    margin:8px 0 0;
+    font-size:16px;
+    line-height:1.62;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+    letter-spacing:-.1px;
+  }
+  .body-text p:first-child{margin-top:0;}
+  .body-text .ln-num{font-weight:600;}
+  .body-text .ln-sub{padding-left:10px;}
+  .body-text .ln-note{font-size:15px;color:var(--ink-soft);}
+  .body-text .ln-att{font-size:15px;color:var(--ink-soft);}
+
+  .facts{
+    margin:8px 0 0;
+    border-top:1.5px solid #DCE6DC;
+  }
+  .fact{
+    display:grid;
+    grid-template-columns:76px 1fr;
+    gap:8px;
+    padding:8px 0;
+    border-bottom:1.5px solid #DCE6DC;
+  }
+  .fact dt{
+    margin:0;
+    font-size:15px;
+    font-weight:800;
+    color:var(--green-dark);
+    line-height:1.5;
+    word-break:keep-all;
+  }
+  .fact dd{
+    margin:0;
+    font-size:15px;
+    line-height:1.55;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+  }
+  .note{
+    margin:10px 0 0;
+    padding:8px 10px;
+    background:#FFF6E8;
+    border:1.5px solid #F1D3A6;
+    border-radius:10px;
+    font-size:15px;
+    font-weight:700;
+    color:#7A4A12;
+    line-height:1.5;
+    word-break:keep-all;
+  }
+
+  .atts{
+    list-style:none;
+    margin:8px 0 0;
+    padding:0;
+  }
+  .att{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-height:48px;
+    margin-top:8px;
+    padding:8px 10px;
+    background:var(--green-soft);
+    border:1.5px solid var(--green-line);
+    border-radius:12px;
+    color:var(--green-dark);
+    text-decoration:none;
+    font-size:15px;
+    font-weight:700;
+    line-height:1.4;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+  }
+  .att:first-child{margin-top:0;}
+  .att-ico{
+    flex:none;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    background:var(--green);
+    color:#fff;
+    font-size:15px;
+    font-weight:800;
+    line-height:1;
+  }
+  .att-name{flex:1;min-width:0;}
+  .att-dl{flex:none;font-size:15px;font-weight:800;color:var(--green-dark);}
+  .att:hover{background:#DEEBDF;}
+  .att:focus-visible{outline:3px solid var(--focus);outline-offset:2px;}
+  .att-hint{
+    margin:8px 0 0;
+    font-size:15px;
+    line-height:1.5;
+    color:var(--ink-soft);
+    word-break:keep-all;
+  }
+  .att-missing{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-height:48px;
+    margin-top:8px;
+    padding:8px 10px;
+    background:#F0F0EC;
+    border:1.5px solid #D6D6CE;
+    border-radius:12px;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink-soft);
+    line-height:1.4;
+    word-break:keep-all;
+  }
+
+  .btn-src{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:48px;
+    margin-top:14px;
+    padding:8px 12px;
+    background:#fff;
+    border:2px solid var(--green);
+    border-radius:12px;
+    color:var(--green-dark);
+    text-decoration:none;
+    font-size:16px;
+    font-weight:800;
+    line-height:1.3;
+    text-align:center;
+    word-break:keep-all;
+  }
+  .btn-src:hover{background:var(--green-soft);}
+  .btn-src:focus-visible{outline:3px solid var(--focus);outline-offset:3px;}
 
   /* ── 하단 한 줄 ────────────────────────────── */
   .foot{
@@ -235,6 +413,7 @@
   @media (max-width:359px){
     .bar h1{font-size:18px;}
     .bar-meta{font-size:12px;}
+    .fact{grid-template-columns:68px 1fr;}
   }
 </style>
 </head>
@@ -244,7 +423,7 @@
   <header class="bar">
     <h1>순창군청 공고</h1>
     <p class="bar-meta">
-      <span class="bar-updated">최근 업데이트: <time id="updatedAt" datetime="2026-12-25T18:00:00+09:00">2026.12.25 18:00</time></span>
+      <span class="bar-updated">최근 업데이트: <time id="updatedAt" datetime="2026-12-25T19:10:00+09:00">2026.12.25 19:10</time></span>
       <span class="bar-count" id="count">24건</span>
     </p>
   </header>
@@ -263,18 +442,22 @@
      · META.updatedAt : 마지막으로 확인한 시각 (화면 맨 위 슬림 바에 "최근 업데이트"로 표시)
      · META.newSince  : 이 날짜(포함) 이후 등록한 공고에 "NEW" 뱃지
      · NOTICES        : 확인된 공고 목록 (최신 등록일 순)
-         board  : "gosi"(고시/공고 게시판) | "exam"(시험/채용 게시판)
-         no     : 글번호 (목록의 번호)
-         id     : 고시/공고 상세번호 (있으면 원문 주소를 자동으로 만듦)
-         gosiNo : 공고번호 (있는 글만)
-         title  : 제목
-         dept   : 담당부서
-         date   : 등록일 (YYYY-MM-DD)
-         period : 게재기간 (있는 글만)
-         url    : 시험/채용 게시판 상세 주소 (id가 없는 글)
+         board       : "gosi"(고시/공고 게시판) | "exam"(시험/채용 게시판)
+         no          : 글번호 (목록의 번호)
+         id          : 고시/공고 상세번호 (있으면 원문 주소를 자동으로 만듦)
+         gosiNo      : 공고번호 (있는 글만)
+         title       : 제목
+         dept        : 담당부서
+         date        : 등록일 (YYYY-MM-DD)
+         period      : 게재기간 (있는 글만)
+         url         : 시험/채용 게시판 상세 주소 (id가 없는 글)
+         body        : 원문 본문 (줄바꿈 \n 으로 구분, 원문 그대로)
+         attachments : 원문 페이지 첨부파일 [{ name, url }]  (url이 비면 "원문 페이지에서 첨부파일 확인")
+         summary     : (선택) 첨부 공고문에서 확인한 주요 내용 [{ k, v }]
+         note        : (선택) 본문이 짧은 글에 붙이는 안내 문구
    ═══════════════════════════════════════════════════════════════ */
 const META = {
-  updatedAt: "2026-12-25T18:00:00+09:00",
+  updatedAt: "2026-12-25T19:10:00+09:00",
   newSince: "2026-12-21",
   boardUrl: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/OfrNotAncmtLSub.jsp?not_ancmt_se_code=01,02,03,04,05"
 };
@@ -284,86 +467,237 @@ const GOSI_DETAIL = "https://eminwon.sunchang.go.kr/emwp/gov/mogaha/ntis/web/ofr
 const GOSI_DETAIL_TAIL = "&jndinm=OfrNotAncmtEJB&context=NTIS&ofr_pageSize=10&homepage_pbs_yn=Y&subCheck=Y&not_ancmt_se_code=01,02,03,04,05&countYn=Y&list_gubun=A";
 
 const NOTICES = [
-  /* ── 고시/공고 게시판 · 공고 19건 (2026-12-25 18시 확인) ── */
-  { board: "gosi", id: "33211", no: "14952", gosiNo: "순창군 공고 제2026-1251호",
+  { board: "gosi", id: "33211", no: "14952", gosiNo: "순창군 공고 제2026-1251호", 
     title: "건설업 폐업 신고에 의한 등록말소 공고",
-    dept: "건설과", date: "2026-12-24", period: "2026-12-24 ~ 2027-01-07" },
-  { board: "gosi", id: "33210", no: "14951", gosiNo: "순창군 공고 제2026-1250호",
+    dept: "건설과", date: "2026-12-24", period: "2026-12-24 ~ 2027-01-07",
+    body: "「건설산업기본법」제20조의2 및 같은법 시행규칙 제20조의3에 따라 전문건설업 폐업 신고 사항을 다음과 같이 공고합니다.",
+    attachments: [
+      { name: "건설업 폐업 신청 수리 공고 (정명건설).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EA%B1%B4%EC%84%A4%EC%97%85%20%ED%8F%90%EC%97%85%20%EC%8B%A0%EC%B2%AD%20%EC%88%98%EB%A6%AC%20%EA%B3%B5%EA%B3%A0%20%28%EC%A0%95%EB%AA%85%EA%B1%B4%EC%84%A4%29.hwpx&sys_file_nm=%EA%B1%B4%EC%84%A4%EC%97%85%20%ED%8F%90%EC%97%85%20%EC%8B%A0%EC%B2%AD%20%EC%88%98%EB%A6%AC%20%EA%B3%B5%EA%B3%A0%20%28%EC%A0%95%EB%AA%85%EA%B1%B4%EC%84%A4%29_ofr_ofr_UBZ3YIKBpoaK7QBH_20261224142924973_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261224" }
+    ] },
+  { board: "gosi", id: "33210", no: "14951", gosiNo: "순창군 공고 제2026-1250호", 
     title: "건설업 폐업 신고에 의한 등록말소 공고",
-    dept: "건설과", date: "2026-12-24", period: "2026-12-24 ~ 2027-01-07" },
-  { board: "gosi", id: "33209", no: "14950", gosiNo: "순창군 공고 제2026-1249호",
+    dept: "건설과", date: "2026-12-24", period: "2026-12-24 ~ 2027-01-07",
+    body: "「건설산업기본법」제20조의2 및 같은법 시행규칙 제20조의3에 따라 전문건설업 폐업 신고 사항을 다음과 같이 공고합니다.",
+    attachments: [
+      { name: "건설업 폐업 신청 수리 공고 (금산토건).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EA%B1%B4%EC%84%A4%EC%97%85%20%ED%8F%90%EC%97%85%20%EC%8B%A0%EC%B2%AD%20%EC%88%98%EB%A6%AC%20%EA%B3%B5%EA%B3%A0%20%28%EA%B8%88%EC%82%B0%ED%86%A0%EA%B1%B4%29.hwpx&sys_file_nm=%EA%B1%B4%EC%84%A4%EC%97%85%20%ED%8F%90%EC%97%85%20%EC%8B%A0%EC%B2%AD%20%EC%88%98%EB%A6%AC%20%EA%B3%B5%EA%B3%A0%20%28%EA%B8%88%EC%82%B0%ED%86%A0%EA%B1%B4%29_ofr_ofr_UBZ3YIKBpoUJDwBF_20261224142746191_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261224" }
+    ] },
+  { board: "gosi", id: "33209", no: "14950", gosiNo: "순창군 공고 제2026-1249호", 
     title: "2027년 농산물종합가공센터 기간제근로자 채용 최종합격자 공고",
-    dept: "농업기술과", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-28" },
-  { board: "gosi", id: "33204", no: "14949", gosiNo: "순창군 농업기술센터 농업기술과 공고 제2026-48호",
+    dept: "농업기술과", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-28",
+    body: "2027년 농산물종합가공센터 사업운영을 위한 기간제근로자 재용 최종합격자를 다음과 같이 공고합니다.\n1. 최종합격자 : 3명(응시번호 : 1002, 1003, 1004)\n2. 채용기간 : 2027. 01. 04 ~ 10.31(기간내 8개월)\n3. 기타 자세한사항은 붙임을 참조하여 주시기 바랍니다.",
+    attachments: [
+      { name: "최종 합격자 공고.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%B5%9C%EC%A2%85%20%ED%95%A9%EA%B2%A9%EC%9E%90%20%EA%B3%B5%EA%B3%A0.hwpx&sys_file_nm=%EC%B5%9C%EC%A2%85%20%ED%95%A9%EA%B2%A9%EC%9E%90%20%EA%B3%B5%EA%B3%A0_ofr_ofr_o6QZIJ1_plb2qgAw_20261224133726826_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261224" }
+    ] },
+  { board: "gosi", id: "33204", no: "14949", gosiNo: "순창군 농업기술센터 농업기술과 공고 제2026-48호", 
     title: "2027년 농기계관리팀 기간제근로자 채용 최종합격자 공고",
-    dept: "농업기술과", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-26" },
-  { board: "gosi", id: "33212", no: "14948", gosiNo: "순창군 체육진흥사업소 공고 제2026-44호",
+    dept: "농업기술과", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-26",
+    body: "2027년 농기계관리팀 사업 운영을 위한 기간제근로자 채용 최종합격자를 다음과 같이 공고합니다.\n1. 최종합격자 : 10명(붙임참조)\n2. 채용기간 : 2027. 1. 4. ~ 8. 25.\n3. 기타 자세한 사항은 붙임을 참조하여 주시기 바랍니다.",
+    attachments: [
+      { name: "최종 합격자 공고.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%B5%9C%EC%A2%85%20%ED%95%A9%EA%B2%A9%EC%9E%90%20%EA%B3%B5%EA%B3%A0.hwpx&sys_file_nm=%EC%B5%9C%EC%A2%85%20%ED%95%A9%EA%B2%A9%EC%9E%90%20%EA%B3%B5%EA%B3%A0_ofr_ofr_79N%40RcdkojTXCQGF_20261223182141641_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33212", no: "14948", gosiNo: "순창군 체육진흥사업소 공고 제2026-44호", 
     title: "순창군 파크골프장 시설관리 기간제 근로자 채용 최종합격자 공고",
-    dept: "체육진흥사업소", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-28" },
-  { board: "gosi", id: "33198", no: "14947", gosiNo: "순창군 공고 제2026-1246호",
+    dept: "체육진흥사업소", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-28",
+    body: "순창군 파크골프장 시설관리를 위한 기간제근로자 최종 합격자를 아래와 같이 공고합니다.\n1. 최종합격자 : 2명(응시번호 : 2026-시-1, 2026-시-2)\n2. 채용기간 : 2027. 01. 02 ~ 08.31(기간내 8개월)\n3. 기타 자세한 사항은 붙임을 참조하여 주시기 바랍니다.",
+    attachments: [
+      { name: "최종 합격자 공고(파크골프기간제).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%B5%9C%EC%A2%85%20%ED%95%A9%EA%B2%A9%EC%9E%90%20%EA%B3%B5%EA%B3%A0%28%ED%8C%8C%ED%81%AC%EA%B3%A8%ED%94%84%EA%B8%B0%EA%B0%84%EC%A0%9C%29.hwpx&sys_file_nm=%EC%B5%9C%EC%A2%85%20%ED%95%A9%EA%B2%A9%EC%9E%90%20%EA%B3%B5%EA%B3%A0%28%ED%8C%8C%ED%81%AC%EA%B3%A8%ED%94%84%EA%B8%B0%EA%B0%84%EC%A0%9C%29_ofr_ofr_UBZ3YIKBporEPQBJ_20261224143401789_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261224" }
+    ] },
+  { board: "gosi", id: "33198", no: "14947", gosiNo: "순창군 공고 제2026-1246호", 
     title: "2027년도 순창군보건의료원 환경정비 기간제근로자 채용 공고",
-    dept: "보건사업과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
-  { board: "gosi", id: "33197", no: "14946", gosiNo: "순창군 공고 제2026-1245호",
+    dept: "보건사업과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29",
+    body: "보건사업과-28236(2026. 12. 23.)호와 관련하여 2027년도 보건의료원 환경정비 기간제근로자 채용 공고문을 아래와 같이 [홈페이지]에 게재 하고자 합니다.\n1. 채용분야 : 순창군보건의료원 환경정비(기간제근로자)\n2. 계약기간 : 채용일로부터 ~ 2027. 8. 31.\n3. 근무시간 : 주5일, 1일 8시간(09:00~18:00), 휴게시간 12:00~13:00\n※ 근무 시간은 사정에 따라 변경될 수 있음\n4. 업무내용 : 보건의료원 원내 및 건물 주변 주차장 등 환경미화\n5. 선발인원 : 1명\n6. 접수기간 : 2026. 12. 23. ~ 2026. 12. 29. 09:00~18:00\n7. 기타 자세한 내용은 붙임의 공고문을 참고하시기 바랍니다.\n붙임 2027년도 기간제근로자 채용 공고 1부. 끝.",
+    attachments: [
+      { name: "2027년도 기간제근로자 채용 공고(안).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%EB%8F%84%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%28%EC%95%88%29.hwpx&sys_file_nm=2027%EB%85%84%EB%8F%84%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%28%EC%95%88%29_ofr_ofr_79N%40RcdkoXUgzgFi_20261223145217614_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33197", no: "14946", gosiNo: "순창군 공고 제2026-1245호", 
     title: "2027년 경천 공중화장실 기간제근로자 공개채용 공고",
-    dept: "건설과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-30" },
-  { board: "gosi", id: "33196", no: "14945", gosiNo: "순창군 공고 제2026-1244호",
+    dept: "건설과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-30",
+    body: "순창군에서 경천 공중화장실 관리 업무를 담당할 기간제근로자 채용을 다음과 같이 공고합니다.\n1. 채용분야 : 기간제근로자(시설관리)\n2. 채용인원 : 1명\n3. 근무장소 : 경천 두물머리 화장실, 경천주공 화장실\n4. 근무기간 : 2027. 1. 10. ~ 2027. 8. 31.\n5. 접수장소 : 순창군 건설과 경관조성TF팀\n6. 접수기간 : 2026. 12. 31.(목) ~ 1. 5.(화) 18:00까지, 3일\n※평일만 접수 가능 * 자세한 내용은 공고문을 참고하시기 바랍니다.\n붙임 1. 제출서류(응시원서 자기소개서 동의서).\n2. 경천 공중화장실 기간제근로자 공개채용 공고문. 끝.",
+    attachments: [
+      { name: "27년 경천 공중화장실 기간제근로자 공개채용 공고문(안).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=27%EB%85%84%20%EA%B2%BD%EC%B2%9C%20%EA%B3%B5%EC%A4%91%ED%99%94%EC%9E%A5%EC%8B%A4%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EA%B3%B5%EA%B0%9C%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8%28%EC%95%88%29.hwpx&sys_file_nm=27%EB%85%84%20%EA%B2%BD%EC%B2%9C%20%EA%B3%B5%EC%A4%91%ED%99%94%EC%9E%A5%EC%8B%A4%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EA%B3%B5%EA%B0%9C%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8%28%EC%95%88%29_ofr_ofr_BKB8oE5BoSvswQEm_20261223133220161_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" },
+      { name: "제출서류(응시원서 자기소개서 동의서).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%A0%9C%EC%B6%9C%EC%84%9C%EB%A5%98%28%EC%9D%91%EC%8B%9C%EC%9B%90%EC%84%9C%20%EC%9E%90%EA%B8%B0%EC%86%8C%EA%B0%9C%EC%84%9C%20%EB%8F%99%EC%9D%98%EC%84%9C%29.hwpx&sys_file_nm=%EC%A0%9C%EC%B6%9C%EC%84%9C%EB%A5%98%28%EC%9D%91%EC%8B%9C%EC%9B%90%EC%84%9C%20%EC%9E%90%EA%B8%B0%EC%86%8C%EA%B0%9C%EC%84%9C%20%EB%8F%99%EC%9D%98%EC%84%9C%29_ofr_ofr_BKB8oE5BoSvswQEm_20261223133220161_2.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33196", no: "14945", gosiNo: "순창군 공고 제2026-1244호", 
     title: "청년근로자 기숙사 제조업분야 3차 입사 모집공고",
-    dept: "경제교통과", date: "2026-12-23", period: "2026-12-23 ~ 2027-01-20" },
-  { board: "gosi", id: "33191", no: "14944", gosiNo: "순창군 공고 제2026-1243호",
+    dept: "경제교통과", date: "2026-12-23", period: "2026-12-23 ~ 2027-01-20",
+    body: "우리군에서는 청년근로자의 주거안정 도모를 위한 순창군 청년근로자 기숙사(이하 “기숙사”라 한다)의 입사자 3차 모집을 아래와 같이 공고합니다.\n1. 청년근로자 입사자 모집인원: 총 21명(제조업분야) - 공장등록 제조업 청년근로자 : 21명\n2. 시설 사용기간 : 2027년 1월 6일 ~ 2027년 12월 11일(주민등록 필수/ 주민등록 유지시 1년 연장)\n3. 신청기간: 2026. 12. 24.(목)∼12. 30.(수) [09:00~18:00(토·일 제외)]\n4. 신청자격: 만 18세 이상 만 49세 이하 내국인(1978년 이후 출생자), 순창군 내에서 주 40시간 이상 제조업 근로자\n5. 접수방법: 메일 또는 방문접수(09:00~18:00)[중식시간 제외(12:00~13:00)/ 메일접수(PDF 1개파일(여러페이지)) - 순창군청 경제교통과 기업유치팀(650-1312)",
+    attachments: [
+      { name: "순창군 청년근로자 기숙사 입주자 3차모집 공고문.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EC%B2%AD%EB%85%84%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EA%B8%B0%EC%88%99%EC%82%AC%20%EC%9E%85%EC%A3%BC%EC%9E%90%203%EC%B0%A8%EB%AA%A8%EC%A7%91%20%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwpx&sys_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EC%B2%AD%EB%85%84%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EA%B8%B0%EC%88%99%EC%82%AC%20%EC%9E%85%EC%A3%BC%EC%9E%90%203%EC%B0%A8%EB%AA%A8%EC%A7%91%20%EA%B3%B5%EA%B3%A0%EB%AC%B8_ofr_ofr_79N%40RcdkoSy%40EwFd_20261223133314003_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" },
+      { name: "순창군 청년근로자 기숙사 시설안내.jpg", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EC%B2%AD%EB%85%84%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EA%B8%B0%EC%88%99%EC%82%AC%20%EC%8B%9C%EC%84%A4%EC%95%88%EB%82%B4.jpg&sys_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EC%B2%AD%EB%85%84%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EA%B8%B0%EC%88%99%EC%82%AC%20%EC%8B%9C%EC%84%A4%EC%95%88%EB%82%B4_ofr_ofr_79N%40RcdkoSy%40EwFd_20261223133314003_2.jpg&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33191", no: "14944", gosiNo: "순창군 공고 제2026-1243호", 
     title: "2027년 임산물 보조사업 신청 공고",
-    dept: "산림공원과", date: "2026-12-23", period: "2026-12-23 ~ 2027-01-22" },
-  { board: "gosi", id: "33187", no: "14943", gosiNo: "순창군 공고 제2026-1242호",
+    dept: "산림공원과", date: "2026-12-23", period: "2026-12-23 ~ 2027-01-22",
+    body: "청정 순창 임산물 경쟁력 제고를 위한 2027년도 임산물 보조사업(자체)신청을 아래와 같이 공고합니다.\n○ 사업내용 : 임업소득작물재배 지원 등 5건\n○ 신청기간 : 2026. 12. 23. ~ 2027. 1. 22.(1개월)\n○ 신청방법 : 사업소재지 내 읍면사무소 산업계 방문접수\n○ 보 조 율 : 군비 50%, 자부담 50%\n○ 기타사항 : 공고문 참조",
+    attachments: [
+      { name: "2027년 임산물 보조사업 신청 공고문.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EC%9E%84%EC%82%B0%EB%AC%BC%20%EB%B3%B4%EC%A1%B0%EC%82%AC%EC%97%85%20%EC%8B%A0%EC%B2%AD%20%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwpx&sys_file_nm=2027%EB%85%84%20%EC%9E%84%EC%82%B0%EB%AC%BC%20%EB%B3%B4%EC%A1%B0%EC%82%AC%EC%97%85%20%EC%8B%A0%EC%B2%AD%20%EA%B3%B5%EA%B3%A0%EB%AC%B8_ofr_ofr_79N%40RcdkoLTCTgFU_20261223112210510_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33187", no: "14943", gosiNo: "순창군 공고 제2026-1242호", 
     title: "2027년 마을기업 설립 전(입문)교육 공동체 모집 공고",
-    dept: "경제교통과", date: "2026-12-23", period: "2026-12-24 ~ 2026-12-29" },
-  { board: "gosi", id: "33185", no: "14942", gosiNo: "순창군 공고 제2026-1241호",
+    dept: "경제교통과", date: "2026-12-23", period: "2026-12-24 ~ 2026-12-29",
+    body: "신규 마을기업 육성을 위한 설립 의무교육과정 참여기회 확대를 위해 교육을 추진 하여 마을기업에 대한 이해도를 높이고 건실한 마을기업을 발굴·육성하고자 '2027년 마을기업 설립 전(입문) 교육'을 붙임과 같이 안내하오니 많은 신청 바랍니다.\n붙임 1. 2027년 마을기업 설립 전(입문) 교육 공동체 모집 공고(1차) 1부.\n2. 신청서 및 사업계획서 1부. 끝.",
+    attachments: [
+      { name: "신청서 및 사업계획서(1차).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%8B%A0%EC%B2%AD%EC%84%9C%20%EB%B0%8F%20%EC%82%AC%EC%97%85%EA%B3%84%ED%9A%8D%EC%84%9C%281%EC%B0%A8%29.hwpx&sys_file_nm=%EC%8B%A0%EC%B2%AD%EC%84%9C%20%EB%B0%8F%20%EC%82%AC%EC%97%85%EA%B3%84%ED%9A%8D%EC%84%9C%281%EC%B0%A8%29_ofr_ofr_79N%40RcdkoGs4rQFP_20261223100151149_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" },
+      { name: "2027년 마을기업 설립 전(입문) 교육 공동체 모집 공고(1차).pdf", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EB%A7%88%EC%9D%84%EA%B8%B0%EC%97%85%20%EC%84%A4%EB%A6%BD%20%EC%A0%84%28%EC%9E%85%EB%AC%B8%29%20%EA%B5%90%EC%9C%A1%20%EA%B3%B5%EB%8F%99%EC%B2%B4%20%EB%AA%A8%EC%A7%91%20%EA%B3%B5%EA%B3%A0%281%EC%B0%A8%29.pdf&sys_file_nm=2027%EB%85%84%20%EB%A7%88%EC%9D%84%EA%B8%B0%EC%97%85%20%EC%84%A4%EB%A6%BD%20%EC%A0%84%28%EC%9E%85%EB%AC%B8%29%20%EA%B5%90%EC%9C%A1%20%EA%B3%B5%EB%8F%99%EC%B2%B4%20%EB%AA%A8%EC%A7%91%20%EA%B3%B5%EA%B3%A0%281%EC%B0%A8%29_ofr_ofr_79N%40RcdkoGs4rQFP_20261223100151149_2.pdf&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33185", no: "14942", gosiNo: "순창군 공고 제2026-1241호", 
     title: "2027년 순창군청 청사 환경관리 기간제근로자 채용 공고",
-    dept: "재무과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-30" },
-  { board: "gosi", id: "33200", no: "14941", gosiNo: "순창군 보건의료원 공고 제2026-63호",
+    dept: "재무과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-30",
+    body: "2027년 순창군청 청사 환경관리 기간제근로자 공개 채용 공고문을 우리군 홈페이지에 아래와 같이 게재 하고자합니다. □ 모집개요\n1. 모집분야 : 군청사내 화장실 등 시설관리, 실외 잔디 및 조경수관리, 낙엽청소 등\n2. 모집인원 : 1명\n3. 근무장소 : 순창군청\n4. 근무기간 : 2027. 1. ~ 2027. 8.\n5. 접수기간 : 2026. 12. 23.(수) ~ 2026. 12. 30(수) 17:00까지\n6. 접수방법 : 방문접수(본인 직접방문), 공휴일 접수 불가\n7. 접 수 처 : 순창군청 재무과 재산관리팀\n8. 업무내용 및 자격요건 등 세부내역 : 공고문 참조\n붙임 2027년 순창군청 청사 환경관리 기간제근로자 채용 공고문 1부. 끝.",
+    attachments: [
+      { name: "2027년 순창군청 청사 환경관리 기간제근로자 채용 공고문.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%EC%B2%AD%20%EC%B2%AD%EC%82%AC%20%ED%99%98%EA%B2%BD%EA%B4%80%EB%A6%AC%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwpx&sys_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%EC%B2%AD%20%EC%B2%AD%EC%82%AC%20%ED%99%98%EA%B2%BD%EA%B4%80%EB%A6%AC%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8_ofr_ofr_79N%40RcdknI%40fjgD7_20261222160324302_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261222" }
+    ] },
+  { board: "gosi", id: "33200", no: "14941", gosiNo: "순창군 보건의료원 공고 제2026-63호", 
     title: "순창군보건의료원 정신건강복지센터 자살예방사업 기간제근로자 채용 공고",
-    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
-  { board: "gosi", id: "33199", no: "14940", gosiNo: "순창군 보건의료원 공고 제2026-62호",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29",
+    body: "순창군보건의료원 정신건강복지센터 자살예방사업 기간제근로자를 아래와 같이 채용 공고합니다.\n1. 채용인원 : 1명\n2. 근무기간 : 2027. 1. 11. ~ 2027. 12. 31.\n3. 주요업무 : 자살예방업무\n4. 자격요건 - 정신건강전문요원 1급 또는 2급 자격증 소지자 - 간호사, 임상심리사, 사회복지사 및 기타 관련분야의 자격증 소지자\n5. 근무조건\n가. 신 분 : 기간제근로자\n나. 근무기간 : 2027. 1. 11. ~ 2027. 12. 31.\n다. 근무시간 : 주5일(평일 09:00~18:00), 공휴일 휴무\n마. 보수수준 : 2027년 정신건강사업 지침 및 내부 규정에 따름\n바. 근무부서 : 순창군보건의료원 의료지원과 치매예방팀\n※ 근로계약 자동 연장 및 공무직 근로자로 전환되지 않음.(계약기간 만료 후 고용 관계 자동 소멸)\n6. 응시원서 접수\n가. 접수기간 : 2026. 12. 23.(수) ~ 2026. 12. 29.(화) 18:00까지\n나. 접 수 처 : 순창군보건의료원 의료지원과 치매예방팀\n다. 접수방법 : 본인 방문 접수 및 전화문의 후 이메일 제출\n7. 기타 자세한 내용은 붙임의 공고문을 참고하시기 바랍니다.\n붙임 2027년 순창군보건의료원 정신건강복지센터 기간제근로자 채용 공고 1부. 끝.",
+    attachments: [
+      { name: "2027년 순창군정신건강복지센터 자살예방사업 전담인력 기간제근로자 채용 공고.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EB%B3%B5%EC%A7%80%EC%84%BC%ED%84%B0%20%EC%9E%90%EC%82%B4%EC%98%88%EB%B0%A9%EC%82%AC%EC%97%85%20%EC%A0%84%EB%8B%B4%EC%9D%B8%EB%A0%A5%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0.hwpx&sys_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EB%B3%B5%EC%A7%80%EC%84%BC%ED%84%B0%20%EC%9E%90%EC%82%B4%EC%98%88%EB%B0%A9%EC%82%AC%EC%97%85%20%EC%A0%84%EB%8B%B4%EC%9D%B8%EB%A0%A5%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0_ofr_ofr_79N%40RcdkoabP4QFo_20261223154633697_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33199", no: "14940", gosiNo: "순창군 보건의료원 공고 제2026-62호", 
     title: "2027년 순창군 보건진료소 기간제근로자 채용 공고",
-    dept: "보건사업과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
-  { board: "gosi", id: "33195", no: "14939", gosiNo: "순창군 보건의료원 공고 제2026-61호",
+    dept: "보건사업과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29",
+    body: "2027년 순창군 보건진료소 기간제근로자 채용 공고를 다음과 같이 공고합니다.\n1. 채용분야 : 기간제근로자(보건진료 전담직)\n2. 채용인원 : 4명\n3. 자격요건 : 간호사 또는 조산사 면허를 가진 사람으로 보건복지부장관이 실시하는 26주 이상의 직무교육을 받은 자\n4. 주요업무 : 보건진료소 진료업무 보조 등(※공고문 참조)\n5. 근무조건\n가. 계약기간 : 채용일로부터 ~ 2027. 5. 31.\n나. 근무시간 : 주5일(평일 08:30~17:30), 공휴일 휴무\n다. 근 무 지 : 순창군 관내 보건진료소 및 통합형 보건지소\n라. 보 수 : 일급87,000원\n6. 응시원서접수 : 2026. 12. 23.(수) ~ 2026. 12. 29.(화) 18:00까지 / 본인 방문 접수 또는 우편접수(등기) * 기타 자세한 사항은 붙임 공고문을 참고하시기 바랍니다.",
+    attachments: [
+      { name: "2027년 순창군 보건진료소 기간제근로자 채용 공고(안).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EB%B3%B4%EA%B1%B4%EC%A7%84%EB%A3%8C%EC%86%8C%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%28%EC%95%88%29.hwpx&sys_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EB%B3%B4%EA%B1%B4%EC%A7%84%EB%A3%8C%EC%86%8C%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%28%EC%95%88%29_ofr_ofr_79N%40RcdkoYKNtAFk_20261223150657460_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33195", no: "14939", gosiNo: "순창군 보건의료원 공고 제2026-61호", 
     title: "순창군보건의료원 구내식당 조리원 채용 공고",
-    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28" },
-  { board: "gosi", id: "33194", no: "14938", gosiNo: "순창군 보건의료원 공고 제2026-60호",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28",
+    body: "<순창군보건의료원 구내식당 조리원 채용 공고>\n1. 채용인원 : 조리사 1명\n2. 계약기간 : 채용일로부터 ~ 8개월\n3. 자격요건 : 조리사 자격 소지자\n4. 근무조건\n가. 신 분 : 기간제 근로자\n나. 계약기간: 채용일로부터 ~ 8개월\n※ 업무 내용, 근로 시간 등에 관하여 보건의료원 사정에 따라 변경될 수 있음\n다. 보수수준 : 일급85,600원(주휴수당 등 별도 지급)\n바. 복 무 : 순창군 기간제근로자 관리 규정에 따름\n※ 근로계약 자동 연장 및 공무직 근로자로 전환되지 않음. (계약기간 만료 후 고용관계 자동 소멸)\n5. 응시원서 접수\n가. 접수기간 : 2026. 12. 23.(수) - 2026. 12. 28.(월) 18:00까지\n나. 접수처 및 접수방법 : 순창군보건의료원 의료지원과 원무팀\n6. 기타 자세한 내용은 붙임의 공고문을 참고하시기 바랍니다.",
+    attachments: [
+      { name: "2027년 구내식당 조리원(기간제근로자) 채용 공고.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EA%B5%AC%EB%82%B4%EC%8B%9D%EB%8B%B9%20%EC%A1%B0%EB%A6%AC%EC%9B%90%28%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%29%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0.hwpx&sys_file_nm=2027%EB%85%84%20%EA%B5%AC%EB%82%B4%EC%8B%9D%EB%8B%B9%20%EC%A1%B0%EB%A6%AC%EC%9B%90%28%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%29%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0_ofr_ofr_BKB8oE5BoRRMvAEk_20261223130631868_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33194", no: "14938", gosiNo: "순창군 보건의료원 공고 제2026-60호", 
     title: "2027년 순창군 치매안심센터 기간제(대체인력)근로자 채용 재공고",
-    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28" },
-  { board: "gosi", id: "33193", no: "14937", gosiNo: "순창군 보건의료원 공고 제2026-59호",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28",
+    body: "2027년 순창군 치매안심센터 기간제(대체인력)근로자를 아래와 같이 채용 재공고 합니다.\n1. 채용인원 : 2명\n2. 근무기간 : 2027. 1. 1. ~ 2027. 12. 31.\n3. 주요업무 : 치매예방사업(치매조기검진, 사례관리 등)\n4. 자격요건 - 간호사, 사회복지사(1급·2급), 작업치료사, 임상심리사, 간호조무사\n5.근무조건\n가. 근무시간 : 주 5일(평일 09:00-18:00), 공휴일 휴무\n나. 보수수준 : 2026년 치매정책사업 지침 및 내부 규정에 따름\n다. 근무부서 : 순창군보건의료원 의료지원과 치매예방팀\n※ 근로계약 자동 연장 및 공무직 근로자로 전환되지 않음 (계약기간 만료 후 고용관계 자동 소멸)\n6. 응시원서 접수\n가. 접수기간 : 2026. 12. 23.(수) ~ 2026. 12. 28.(월) 18:00까지\n나. 접 수 처 : 순창군보건의료원 의료지원과 치매예방팀\n다. 접수방법 : 본인 방문 제출 및 우편접수(등기)\n7. 기타 자세한 사항은 붙임의 공고문을 참고하시기 바랍니다.\n붙임 2027년 순창군 치매안심센터 기간제근로자 채용시험 시행계획 재공고문 1부. 끝.",
+    attachments: [
+      { name: "2027년 순창군 치매안심센터 기간제근로자 채용시험 시행계획 재공고문.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EC%B9%98%EB%A7%A4%EC%95%88%EC%8B%AC%EC%84%BC%ED%84%B0%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%EC%8B%9C%ED%97%98%20%EC%8B%9C%ED%96%89%EA%B3%84%ED%9A%8D%20%EC%9E%AC%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwpx&sys_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%20%EC%B9%98%EB%A7%A4%EC%95%88%EC%8B%AC%EC%84%BC%ED%84%B0%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%EC%8B%9C%ED%97%98%20%EC%8B%9C%ED%96%89%EA%B3%84%ED%9A%8D%20%EC%9E%AC%EA%B3%B5%EA%B3%A0%EB%AC%B8_ofr_ofr_BKB8oE5BoMtLswEd_20261223114647475_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33193", no: "14937", gosiNo: "순창군 보건의료원 공고 제2026-59호", 
     title: "순창군보건의료원 정신건강복지센터 기간제근로자 채용 공고",
-    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
-  { board: "gosi", id: "33192", no: "14936", gosiNo: "순창군 보건의료원 공고 제2026-58호",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29",
+    body: "순창군보건의료원 정신건강복지센터 기간제근로자를 아래와 같이 채용 공고합니다.\n1. 채용인원 : 1명\n2. 근무기간 : 2027. 1. 11. ~ 2027. 12. 31.\n3. 주요업무 : 정신건강업무\n4. 자격요건 - 정신건강전문요원 1급 또는 2급 자격증 소지자 - 간호사, 임상심리사, 사회복지사 및 기타 관련분야의 자격증 소지자\n5. 근무조건\n가. 신 분 : 기간제근로자\n나. 근무기간 : 2027. 1. 11. ~ 2027. 12. 31.\n다. 근무시간 : 주5일(평일 09:00~18:00), 공휴일 휴무\n마. 보수수준 : 2027년 정신건강사업 지침 및 내부 규정에 따름\n바. 근무부서 : 순창군보건의료원 의료지원과 치매예방팀\n※ 근로계약 자동 연장 및 공무직 근로자로 전환되지 않음.(계약기간 만료 후 고용 관계 자동 소멸)\n6. 응시원서 접수\n가. 접수기간 : 2026. 12. 23.(수) ~ 2026. 12. 29.(화) 18:00까지\n나. 접 수 처 : 순창군보건의료원 의료지원과 치매예방팀\n다. 접수방법 : 본인 방문 접수 및 전화문의 후 이메일 제출\n7. 기타 자세한 내용은 붙임의 공고문을 참고하시기 바랍니다.\n붙임 2027년 순창군보건의료원 정신건강복지센터 기간제근로자 채용 공고 1부. 끝.",
+    attachments: [
+      { name: "2027년 순창군정신건강복지센터 정신건강사업 전담인력 기간제근로자 채용 공고.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EB%B3%B5%EC%A7%80%EC%84%BC%ED%84%B0%20%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EC%82%AC%EC%97%85%20%EC%A0%84%EB%8B%B4%EC%9D%B8%EB%A0%A5%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0.hwpx&sys_file_nm=2027%EB%85%84%20%EC%88%9C%EC%B0%BD%EA%B5%B0%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EB%B3%B5%EC%A7%80%EC%84%BC%ED%84%B0%20%EC%A0%95%EC%8B%A0%EA%B1%B4%EA%B0%95%EC%82%AC%EC%97%85%20%EC%A0%84%EB%8B%B4%EC%9D%B8%EB%A0%A5%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0_ofr_ofr_79N%40RcdkoNAdMAFa_20261223115203248_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33192", no: "14936", gosiNo: "순창군 보건의료원 공고 제2026-58호", 
     title: "순창군보건의료원 비전속 영상의학과 전문의 채용 공고",
-    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28" },
-  { board: "gosi", id: "33189", no: "14935", gosiNo: "순창군 보건의료원 공고 제2026-57호",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28",
+    body: "순창군보건의료원 비전속 영상의학과 전문의 채용계획을 붙임과 같이 공고합니다.",
+    summary: [
+      { k: "채용분야", v: "비전속 영상의학과 전문의 1명" },
+      { k: "담당업무", v: "특수의료장비(CT) 의료영상 품질관리 업무의 총괄 및 감독, 영상화질 평가, 임상영상 판독" },
+      { k: "계약기간", v: "채용일로부터 ~ 2027. 12. 31. (주 1일 방문근무, 8시간)" },
+      { k: "보수수준", v: "일급 800천원(세전 금액)" },
+      { k: "응시자격", v: "의사 면허증 및 영상의학과 전문의 자격증 소지자" },
+      { k: "시험일정", v: "원서접수 2026. 12. 23.(수)~12. 28.(월) / 서류전형 12. 29.(화) / 면접시험 12. 30.(수)(예정) / 최종합격자 발표 12. 31.(목)(예정)" },
+      { k: "원서접수", v: "방문(순창군보건의료원 의료지원과 원무팀, 2층) 또는 이메일 접수" },
+      { k: "문의처", v: "순창군보건의료원 의료지원과 원무팀 063-650-5321" }
+    ],
+    note: "상세 내용은 첨부 공고문 확인",
+    attachments: [
+      { name: "순창군보건의료원 비전속 영상의학과 전문의 채용 공고문.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%EB%B3%B4%EA%B1%B4%EC%9D%98%EB%A3%8C%EC%9B%90%20%EB%B9%84%EC%A0%84%EC%86%8D%20%EC%98%81%EC%83%81%EC%9D%98%ED%95%99%EA%B3%BC%20%EC%A0%84%EB%AC%B8%EC%9D%98%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8.hwpx&sys_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%EB%B3%B4%EA%B1%B4%EC%9D%98%EB%A3%8C%EC%9B%90%20%EB%B9%84%EC%A0%84%EC%86%8D%20%EC%98%81%EC%83%81%EC%9D%98%ED%95%99%EA%B3%BC%20%EC%A0%84%EB%AC%B8%EC%9D%98%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8_ofr_ofr_79N%40RcdkoMOFUwFX_20261223113817939_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33189", no: "14935", gosiNo: "순창군 보건의료원 공고 제2026-57호", 
     title: "순창군보건의료원 응급실 및 외래 기간제근로자(대체인력) 채용 공고",
-    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
-  { board: "gosi", id: "33203", no: "14934", gosiNo: "순창군 농업기술센터 농업기술과 공고 제2026-47호",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29",
+    body: "순창군보건의료원에서 응급실 및 외래 진료실 기간제근로자(대체인력) 채용계획을 아래와 같이 공고합니다.\n1. 채용분야 : 응급실, 외래 간호사\n2. 채용인원 : 3명\n3. 접수기간 : 2026. 12. 23.(수) - 2026. 12. 29.(화)\n4. 접수방법 : 방문 또는 우편 접수\n5. 문 의 처 : 순창군보건의료원 의료지원과 진료팀(☎ 063-650-5375)\n6. 기타 자세한 내용은 붙임의 공고문을 참고하시기 바랍니다.\n붙임 순창군보건의료원 응급실 및 외래 기간제근로자(대체인력) 채용 공고문 1부. 끝.",
+    attachments: [
+      { name: "순창군보건의료원 응급실 및 외래 기간제근로자(대체인력) 채용 공고.hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%EB%B3%B4%EA%B1%B4%EC%9D%98%EB%A3%8C%EC%9B%90%20%EC%9D%91%EA%B8%89%EC%8B%A4%20%EB%B0%8F%20%EC%99%B8%EB%9E%98%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%28%EB%8C%80%EC%B2%B4%EC%9D%B8%EB%A0%A5%29%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0.hwpx&sys_file_nm=%EC%88%9C%EC%B0%BD%EA%B5%B0%EB%B3%B4%EA%B1%B4%EC%9D%98%EB%A3%8C%EC%9B%90%20%EC%9D%91%EA%B8%89%EC%8B%A4%20%EB%B0%8F%20%EC%99%B8%EB%9E%98%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%28%EB%8C%80%EC%B2%B4%EC%9D%B8%EB%A0%A5%29%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0_ofr_ofr_BKB8oE5BoLrBnwEV_20261223112843551_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "gosi", id: "33203", no: "14934", gosiNo: "순창군 농업기술센터 농업기술과 공고 제2026-47호", 
     title: "2027년 농업인상담소 기간제근로자(민간전문가) 채용 공고(수정)",
-    dept: "농업기술과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
-
-  /* ── 시험/채용 게시판 · 공고 5건 ── */
-  { board: "exam", no: "574", gosiNo: "순창군 공고 제2026-1228호",
+    dept: "농업기술과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29",
+    body: "1. 채용분야 : 농업인상담소 운영 기간제근로자(민간전문가)\n2. 수정내용 : 응시원서 등 제출서류 양식 수정\n3. 채용인원 : 1명\n4. 근무조건/보수기준/자격기준 : 붙임 공고문 참고\n5. 채용방법 : 1차 서류전형, 2차 면접전형\n6. 원서접수 : 방문접수 및 온라인(이메일) 접수(2026. 12. 23. ~ 12. 29. 14시) - 방문접수 : 평일 09시 ~ 18시, 마감일 14시까지 도착분에 한함 - 온라인(이메일) 접수 : 순창군 농업기술과 이메일로 마감일 14시까지 도착분에 한함\n7. 접 수 처 : 농업기술센터 농업기술과 지도육성팀\n8. 제출서류 : 응시원서, 이력서, 자기소개서, 주민등록초본, 자격 및 경력관련 서류(해당자에 한함)\n9. 기타문의 : 농업기술과 지도육성팀 문의(☎063-650-5151)",
+    attachments: [
+      { name: "2027년 농업인상담소 기간제근로자(민간전문가) 채용 공고문(수정).hwpx", url: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=2027%EB%85%84%20%EB%86%8D%EC%97%85%EC%9D%B8%EC%83%81%EB%8B%B4%EC%86%8C%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%28%EB%AF%BC%EA%B0%84%EC%A0%84%EB%AC%B8%EA%B0%80%29%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8%28%EC%88%98%EC%A0%95%29.hwpx&sys_file_nm=2027%EB%85%84%20%EB%86%8D%EC%97%85%EC%9D%B8%EC%83%81%EB%8B%B4%EC%86%8C%20%EA%B8%B0%EA%B0%84%EC%A0%9C%EA%B7%BC%EB%A1%9C%EC%9E%90%28%EB%AF%BC%EA%B0%84%EC%A0%84%EB%AC%B8%EA%B0%80%29%20%EC%B1%84%EC%9A%A9%20%EA%B3%B5%EA%B3%A0%EB%AC%B8%28%EC%88%98%EC%A0%95%29_ofr_ofr_79N%40RcdkofiU9QF7_20261223171552565_1.hwpx&file_path=/ntishome/file/upload/ofr/ofr/20261223" }
+    ] },
+  { board: "exam", no: "574", gosiNo: "순창군 공고 제2026-1228호", 
     title: "2027년 순창군 제1회 공무직 채용시험 시행계획 공고",
     dept: "행정과", date: "2026-12-21",
-    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a272480401a295b38bbd32bd" },
-  { board: "exam", no: "573",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a272480401a295b38bbd32bd",
+    body: "순창군 공고 제2026-1228호\n2027년 순창군 제1회 공무직 채용시험 시행계획 공고\n2027년 제1회 순창군 공무직(농기계관리직, 행정실무직) 채용시험 시행계획을 다음과 같이 공고합니다.\n2026년 12월 21일\n순 창 군 수",
+    summary: [
+      { k: "채용분야", v: "농기계관리(농기계관리직) 1명 — 농업기술과 / 스포츠마케팅(행정실무직) 1명 — 체육진흥사업소 (계 2명)" },
+      { k: "시험방법", v: "1차 서류전형(관련 자격 및 경력 등 서면심사), 2차 면접시험" },
+      { k: "응시자격", v: "만 60세 미만, 공고일 현재 순창군 주민등록, 농기계관리직은 농기계정비기능사·농기계산업기사·농기계기사 중 1개 이상 자격증 소지" },
+      { k: "시험일정", v: "공고 2026. 12. 21.(월)~12. 28.(월) / 응시원서 접수 2026. 12. 29.(화)~12. 31.(목) 09:00~18:00 / 서류전형 합격자 발표 2027. 1. 6.(수), 면접시험·최종합격자 발표는 순창군 홈페이지 공고" },
+      { k: "원서접수", v: "순창군청 행정과 행정팀 — 직접 방문 또는 우편접수(등기)" },
+      { k: "문의처", v: "순창군 행정과 행정팀 063-650-1224" }
+    ],
+    note: "상세 내용은 첨부 공고문 확인",
+    attachments: [
+      { name: "2027년 제1회 순창군 공무직 채용시험 시행계획 공고문.hwpx", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f0a272480401a295b38bbd32bd&atchFileUid=4028a6f0a272480401a295b38bcb32bf" }
+    ] },
+  { board: "exam", no: "573", 
     title: "2026년 제1회 순창군 시간선택제임기제공무원 임용시험 서류심사 합격자 발표 및 면접시험 공고",
     dept: "행정과", date: "2026-12-16",
-    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a272480401a27d8aa47d394b" },
-  { board: "exam", no: "572",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a272480401a27d8aa47d394b",
+    body: "순창군인사위원회 공고 제2026-19호\n-2026년 제1회 순창군 시간선택제임기제공무원 임용시험-\n서류심사 합격자 발표 및 면접시험 공고\n2026년 제1회 순창군 시간선택제임기제공무원 임용시험(아동보호전담요원 분야) 서류심사 합격자 발표 및 면접시험 일정을 다음과 같이 공고합니다.\n2026. 12. 16.\n순창군인사위원회위원장",
+    summary: [
+      { k: "분야", v: "아동보호전담요원 — 지방시간선택제임기제 라급, 채용 1명" },
+      { k: "서류전형 합격자", v: "3명 (응시번호 1001, 1002, 1003)" },
+      { k: "면접시험", v: "2026. 12. 23.(수) 10:00, 순창군청 2층 회의실 (대기장소: 순창군청 3층 회의실)" },
+      { k: "유의사항", v: "당일 면접시험시간 20분 전까지 대기장소 입실 완료, 준비물 응시표·신분증, 휴대폰 등 무선 송수신 장치 소지 불가" },
+      { k: "문의처", v: "순창군청 행정과 063-650-1224" }
+    ],
+    note: "상세 내용은 첨부 공고문 확인",
+    attachments: [
+      { name: "서류심사 합격자 발표 및 면접시험 공고문.hwpx", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f0a272480401a27d8aa47d394b&atchFileUid=4028a6f0a272480401a2815d9ed8752e" }
+    ] },
+  { board: "exam", no: "572", 
     title: "2026년 제2회 순창군 일반임기제공무원 임용시험 계획 공고",
     dept: "행정과", date: "2026-11-25",
-    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a0e71d7601a20fdaf0217eca" },
-  { board: "exam", no: "571",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a0e71d7601a20fdaf0217eca",
+    body: "순창군인사위원회 공고 제2026-18호\n2026년 제2회 순창군 일반임기제공무원 임용시험 계획 공고\n2026년 제2회 순창군 일반임기제공무원 임용시험 시행계획을 다음과 같이 공고합니다\n2026년 11월 25일\n순창군인사위원회위원장.",
+    summary: [
+      { k: "임용분야", v: "상수도 관망시설 운영관리 분야 — 지방환경8급(일반임기제), 근무기간 2년, 1명, 경제산업국 상하수도과" },
+      { k: "응시자격", v: "상수도 관망시설운영관리사(2급) 이상 자격증 소지자로서 고등학교 졸업 후 관련분야 1년 이상 실무경력 등 (세부 기준은 공고문 참조)" },
+      { k: "시험방법", v: "1차 서류전형, 2차 면접시험" },
+      { k: "시험일정", v: "공고 2026. 11. 25.(수)~12. 6.(일) / 응시원서 접수 2026. 12. 9.(수)~12. 11.(금) 09:00~18:00 / 서류전형 합격자 발표 2026. 12. 16.(수)" },
+      { k: "원서접수", v: "순창군청 행정과 행정팀 — 직접 방문 또는 우편접수(등기)" },
+      { k: "문의처", v: "시험 관련: 순창군 행정과 행정팀 063-650-1224 / 업무 관련: 순창군 상하수도과 수도행정팀 063-650-1471" }
+    ],
+    note: "상세 내용은 첨부 공고문 확인",
+    attachments: [
+      { name: "2026년 제2회 순창군 일반임기제공무원 임용시험 공고문.hwpx", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f0a0e71d7601a20fdaf0217eca&atchFileUid=4028a6f0a0e71d7601a20fdaf02b7ecc" }
+    ] },
+  { board: "exam", no: "571", 
     title: "2026년 제1회 순창군 시간선택제임기제공무원 임용시험계획 공고",
     dept: "행정과", date: "2026-11-25",
-    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a0e71d7601a20fd8e36d7e1c" },
-  { board: "exam", no: "570",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a0e71d7601a20fd8e36d7e1c",
+    body: "순창군인사위원회 공고 제2026-17호\n2026년 제1회 순창군 시간선택제임기제공무원 임용시험계획 공고\n2026년 제1회 순창군 시간선택제임기제공무원 임용시험계획을 다음과 같이 공고합니다.\n2026년 11월 25일\n순창군인사위원회위원장",
+    summary: [
+      { k: "임용분야", v: "아동보호전담요원 분야 — 지방시간선택제임기제 라급(주 35시간 근무), 근무기간 1년, 1명, 행정복지국 주민복지과" },
+      { k: "담당업무", v: "보호필요아동 초기상담·아동사정·가정환경 조사, 개별보호계획 수립 및 사례결정위원회 개최, 보호조치 결정, 보호아동 양육상황 점검, 사후관리 및 자립지원" },
+      { k: "시험일정", v: "공고 2026. 11. 25.(수)~12. 6.(일) / 응시원서 접수 2026. 12. 9.(수)~12. 11.(금) 09:00~18:00 / 서류전형 합격자 발표 2026. 12. 16.(수)" },
+      { k: "원서접수", v: "순창군청 행정과 행정팀 — 직접 방문 또는 우편접수(등기)" },
+      { k: "문의처", v: "시험 관련: 순창군 행정과 행정팀 063-650-1224 / 업무 관련: 순창군 주민복지과 아동복지팀 063-650-1205" }
+    ],
+    note: "상세 내용은 첨부 공고문 확인",
+    attachments: [
+      { name: "2026년 제1회 순창군 시간선택제임기제 공고문.hwpx", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f0a0e71d7601a20fd8e36d7e1c&atchFileUid=4028a6f0a0e71d7601a20fd8e37b7e1e" }
+    ] },
+  { board: "exam", no: "570", 
     title: "2026년 제3회 순창군 일반임기제공무원 임용시험 최종합격자 및 임용후보자 등록요령 공고",
     dept: "행정과", date: "2026-08-11",
-    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f09f4b44cb019ff00afd7773fc" }
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f09f4b44cb019ff00afd7773fc",
+    body: "순창군인사위원회 공고 제2026-16호\n- 2026년 제3회 순창군 일반임기제공무원 임용시험 -\n최종합격자 및 임용후보자 등록요령 공고\n2026년 제3회 순창군 일반임기제공무원 임용시험(건축행정 분야) 최종 합격자 및 임용후보자 등록요령을 다음과 같이 공고합니다.\n2026. 8. 11.\n순창군인사위원회위원장",
+    summary: [
+      { k: "최종합격자", v: "건축행정 분야 — 응시번호 6001" },
+      { k: "등록기간", v: "2026. 8. 18. ~ 8. 20.(3일간), 순창군청 행정과" },
+      { k: "구비서류", v: "임용후보자 등록원서(반명함판 사진 2매), 가족관계증명서, 기본증명서(상세), 주민등록등본·초본, 최종학력증명서, 신원진술서[서식1], 면허·자격증 사본, 공무원채용신체검사서[서식2], 고용보험 임의가입제도 안내 및 가입의사 확인서[서식3]" },
+      { k: "문의처", v: "순창군 행정과 063-650-1224" }
+    ],
+    note: "상세 내용은 첨부 공고문 확인",
+    attachments: [
+      { name: "최종합격자 및 임용후보자 등록요령 공고문.hwp", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f09f4b44cb019ff00afd7773fc&atchFileUid=4028a6f09f4b44cb019ff00afd8473fe" },
+      { name: "서식1-신원진술서.hwp", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f09f4b44cb019ff00afd7773fc&atchFileUid=4028a6f09f4b44cb019ff00afd8773ff" },
+      { name: "서식2-신체검사용 채용 신체검사서.hwp", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f09f4b44cb019ff00afd7773fc&atchFileUid=4028a6f09f4b44cb019ff00afd897400" },
+      { name: "서식3-고용보험 임의가입제도 안내 및 가입의사 확인서.hwp", url: "https://www.sunchang.go.kr/board/post/download.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&postUid=4028a6f09f4b44cb019ff00afd7773fc&atchFileUid=4028a6f09f4b44cb019ff00afd8b7401" }
+    ] }
 ];
 
 /* ── 여기부터는 화면 그리기 코드 (보통은 손댈 필요 없음) ── */
@@ -380,7 +714,7 @@ const NOTICES = [
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
     });
   }
-  /* "2026-12-25T18:00:00+09:00" → "2026.12.25 18:00" (문자열에서 바로 잘라 시간대 영향을 받지 않음) */
+  /* "2026-12-25T19:10:00+09:00" → "2026.12.25 19:10" (문자열에서 바로 잘라 시간대 영향을 받지 않음) */
   function fmtUpdated(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(iso || ""));
     return m ? m[1] + "." + m[2] + "." + m[3] + " " + m[4] + ":" + m[5] : String(iso || "");
@@ -399,16 +733,50 @@ const NOTICES = [
     return n.url || META.boardUrl;
   }
 
-  /* 정렬: 등록일 최신순 → 같은 날은 배열 순서(게시판 최신순). 최신 JS의 sort는 안정 정렬 */
-  var sorted = NOTICES.slice().sort(function (a, b) {
-    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-    return 0;
-  });
+  /* 원문 본문: 한 줄씩 <p>로. 글머리 모양에 따라 살짝 다른 모양 */
+  function bodyHtml(n) {
+    var lines = String(n.body || "").split("\n").filter(function (l) { return l.trim(); });
+    return lines.map(function (l) {
+      var cls = "ln-p";
+      if (/^\d{1,2}\.\s/.test(l)) cls = "ln-num";
+      else if (/^○/.test(l)) cls = "ln-circ";
+      else if (/^※/.test(l)) cls = "ln-note";
+      else if (/^(가|나|다|라|마|바|사|아)\.\s/.test(l)) cls = "ln-sub";
+      else if (/^붙임/.test(l)) cls = "ln-att";
+      return '<p class="' + cls + '">' + esc(l) + "</p>";
+    }).join("");
+  }
 
-  updatedEl.textContent = fmtUpdated(META.updatedAt);
-  updatedEl.setAttribute("datetime", META.updatedAt);
-  countEl.textContent = sorted.length + "건";
-  boardLink.href = META.boardUrl;
+  function summaryHtml(n) {
+    if (!n.summary || !n.summary.length) return "";
+    return (
+      '<h3 class="sec-title">공고문 주요 내용</h3>' +
+      '<dl class="facts">' +
+      n.summary.map(function (f) {
+        return '<div class="fact"><dt>' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>";
+      }).join("") +
+      "</dl>"
+    );
+  }
+
+  function attachmentsHtml(n) {
+    var atts = n.attachments || [];
+    var head = '<h3 class="sec-title">첨부파일 <span class="sec-count">' + atts.length + "개</span></h3>";
+    if (!atts.length) return head + '<p class="att-missing">원문 페이지에서 첨부파일 확인</p>';
+    return head + '<ul class="atts">' + atts.map(function (a) {
+      if (a.url) {
+        return (
+          '<li><a class="att" href="' + esc(a.url) + '">' +
+            '<span class="att-ico" aria-hidden="true">↓</span>' +
+            '<span class="att-name">' + esc(a.name) + "</span>" +
+            '<span class="att-dl">받기</span>' +
+          "</a></li>"
+        );
+      }
+      return '<li><span class="att-missing">' + esc(a.name) + " — 원문 페이지에서 첨부파일 확인</span></li>";
+    }).join("") + "</ul>" +
+      '<p class="att-hint">파일을 누르면 내려받아져요. 저장된 파일 이름이 깨져 보여도 원문 첨부파일과 같은 파일이에요.</p>';
+  }
 
   function cardHtml(n) {
     var fresh = isNew(n);
@@ -419,6 +787,7 @@ const NOTICES = [
           '<span class="period-value">' + esc(fmtPeriod(n.period)) + "</span>" +
         "</p>"
       : "";
+    var note = n.note ? '<p class="note">' + esc(n.note) + "</p>" : "";
 
     return (
       '<article class="card' + (fresh ? " is-new" : "") + '">' +
@@ -430,10 +799,34 @@ const NOTICES = [
         gosiNo +
         '<h2 class="card-title">' + esc(n.title) + "</h2>" +
         period +
-        '<a class="btn-go" href="' + esc(detailUrl(n)) + '">원문 보기</a>' +
+        '<details class="more">' +
+          '<summary class="btn-more">' +
+            '<span class="more-open">내용 바로 보기</span>' +
+            '<span class="more-close">내용 접기</span>' +
+          "</summary>" +
+          '<div class="more-body">' +
+            '<h3 class="sec-title">원문 본문</h3>' +
+            '<div class="body-text">' + bodyHtml(n) + "</div>" +
+            summaryHtml(n) +
+            note +
+            attachmentsHtml(n) +
+            '<a class="btn-src" href="' + esc(detailUrl(n)) + '">순창군청 원문 페이지 열기 →</a>' +
+          "</div>" +
+        "</details>" +
       "</article>"
     );
   }
+
+  /* 정렬: 등록일 최신순 → 같은 날은 배열 순서(게시판 최신순). 최신 JS의 sort는 안정 정렬 */
+  var sorted = NOTICES.slice().sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return 0;
+  });
+
+  updatedEl.textContent = fmtUpdated(META.updatedAt);
+  updatedEl.setAttribute("datetime", META.updatedAt);
+  countEl.textContent = sorted.length + "건";
+  boardLink.href = META.boardUrl;
 
   listEl.innerHTML = sorted.map(cardHtml).join("");
 })();
