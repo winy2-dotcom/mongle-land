@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#2D5A3D">
+<title>순창군청 공고</title>
+<meta name="description" content="순창군청에 새로 올라온 공고만 모아 큰 글씨로 보여 주는 목록이에요.">
+<meta name="application-name" content="순창군청 공고">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="순창군청 공고">
+<!-- 캐시 방지: 새 버전 파일이 올라오면 폰이 예전 화면을 붙잡지 않게 해요 -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232D5A3D'/%3E%3Ctext x='32' y='45' font-size='36' font-weight='800' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%EC%88%9C%3C/text%3E%3C/svg%3E">
+<!--
+  순창군청 공고 · v0.2 초간결 공고 리스트판 (2026-12-25 18:00 기준)
+  - 단일 HTML 파일, 외부 라이브러리 없음
+  - 갱신 방법: 아래 <script> 첫머리의 META(updatedAt·newSince)와 NOTICES 배열만 바꾸면 됩니다.
+  - 담은 글: 2026-12-25 18시에 확인한 순창군청 게시판 글 중 '공고'만 추림
+    · 고시/공고 게시판(eminwon) 공고 19건 — '고시' 1건(제2026-243호)은 제외
+    · 시험/채용 게시판 공고 5건 (제목이 '…공고'인 글)
+    · 공지사항 게시판 글 5건은 제외 (경천 공중화장실 글은 고시/공고 14946과 같은 건이라 한 번만)
+  - '원문 보기'는 같은 창에서 바로 열립니다(새 탭/새 창으로 여는 설정 없음 — 스마트폰 인앱 뷰어에서 새 창이 막혀
+    아무 반응이 없던 문제를 고치기 위함).
+  - 확인한 공식 게시판
+    · 고시/공고  https://eminwon.sunchang.go.kr/emwp/jsp/ofr/OfrNotAncmtLSub.jsp?not_ancmt_se_code=01,02,03,04,05
+    · 시험/채용  https://www.sunchang.go.kr/board/post/list.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a
+-->
+<style>
+  :root{
+    --green:#2D5A3D;
+    --green-dark:#1E4E31;
+    --green-soft:#E9F2E9;
+    --green-line:#BFD2C1;
+    --plum:#7B3255;
+    --plum-dark:#5D2440;
+    --cream:#F7F6F1;
+    --card:#FFFFFF;
+    --ink:#1C2520;
+    --ink-soft:#4A574E;
+    --focus:#C2410C;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:#E9E7DD;
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    position:relative;
+    max-width:440px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--cream);
+    padding:0 12px 26px;
+  }
+  @media (min-width:480px){
+    .wrap{box-shadow:0 0 0 1px #E2E0D5, 0 24px 60px rgba(45,90,61,.12);}
+  }
+
+  /* ── 맨 위 1줄 슬림 바 ─────────────────────── */
+  .bar{
+    position:sticky;
+    top:0;
+    z-index:10;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin:0 -12px;
+    padding:0 12px;
+    min-height:48px;
+    background:var(--green);
+    color:#fff;
+  }
+  .bar h1{
+    margin:0;
+    flex:none;
+    font-size:19.5px;
+    line-height:1.2;
+    font-weight:800;
+    letter-spacing:-.4px;
+    white-space:nowrap;
+  }
+  .bar-meta{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin:0;
+    min-width:0;
+    font-size:13.5px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .bar-updated{font-weight:700;color:#E3EFE5;letter-spacing:-.2px;}
+  .bar-updated time{font-weight:800;color:#fff;}
+  .bar-count{
+    flex:none;
+    padding:2px 7px;
+    border-radius:999px;
+    background:rgba(255,255,255,.18);
+    font-size:13px;
+    font-weight:800;
+    color:#fff;
+  }
+
+  /* ── 공고 리스트 ───────────────────────────── */
+  .list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding-top:12px;
+  }
+  .card{
+    background:var(--card);
+    border:2px solid #DCE6DC;
+    border-radius:18px;
+    padding:12px 13px 13px;
+  }
+  .card.is-new{border-color:#E9B77F;box-shadow:0 0 0 3px rgba(233,183,127,.16);}
+  .card-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    padding:1px 9px;
+    border-radius:999px;
+    font-size:15px;
+    font-weight:800;
+    line-height:1.6;
+    white-space:nowrap;
+    border:1.5px solid transparent;
+  }
+  .badge-new{background:#FFE7C7;color:#8A3606;border-color:#F1B46E;}
+  .badge-dept{background:var(--green-soft);color:var(--green-dark);border-color:#C2D7C5;}
+  .posted{
+    margin-left:auto;
+    font-size:15px;
+    font-weight:700;
+    color:#5A665E;
+    white-space:nowrap;
+  }
+  .gosi-no{
+    margin:7px 0 0;
+    font-size:15px;
+    font-weight:700;
+    color:var(--plum-dark);
+    line-height:1.45;
+    overflow-wrap:anywhere;
+  }
+  .card-title{
+    margin:5px 0 0;
+    font-size:20px;
+    line-height:1.42;
+    font-weight:800;
+    letter-spacing:-.3px;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+    color:#1A241E;
+  }
+  .period{
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:7px;
+    margin-top:9px;
+  }
+  .period-label{
+    flex:none;
+    background:var(--green-soft);
+    color:var(--green-dark);
+    border-radius:8px;
+    padding:0 7px;
+    font-size:15px;
+    font-weight:800;
+    line-height:1.7;
+  }
+  .period-value{
+    font-size:16px;
+    font-weight:800;
+    color:var(--green-dark);
+    line-height:1.4;
+    letter-spacing:-.2px;
+  }
+  .btn-go{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    min-height:54px;
+    margin-top:11px;
+    padding:8px 14px;
+    background:var(--green);
+    color:#fff;
+    border-radius:14px;
+    box-shadow:0 3px 0 #1F412B;
+    text-decoration:none;
+    font-weight:800;
+    font-size:19px;
+    line-height:1.25;
+    letter-spacing:-.2px;
+    word-break:keep-all;
+    transition:transform .06s ease, box-shadow .06s ease, background .12s ease;
+  }
+  .btn-go:hover{background:#2A5338;}
+  .btn-go:active{transform:translateY(2px);box-shadow:0 1px 0 #1F412B;}
+  .btn-go:focus-visible{outline:3px solid var(--focus);outline-offset:3px;}
+
+  /* ── 하단 한 줄 ────────────────────────────── */
+  .foot{
+    margin-top:14px;
+    text-align:center;
+  }
+  .official-link{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    padding:0 12px;
+    font-size:15px;
+    font-weight:700;
+    color:var(--green-dark);
+    text-decoration:underline;
+    text-underline-offset:3px;
+    word-break:keep-all;
+  }
+  .official-link:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px;}
+
+  @media (max-width:359px){
+    .bar h1{font-size:18px;}
+    .bar-meta{font-size:12px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="bar">
+    <h1>순창군청 공고</h1>
+    <p class="bar-meta">
+      <span class="bar-updated">최근 업데이트: <time id="updatedAt" datetime="2026-12-25T18:00:00+09:00">2026.12.25 18:00</time></span>
+      <span class="bar-count" id="count">24건</span>
+    </p>
+  </header>
+
+  <main class="list" id="noticeList" aria-label="순창군청 공고 목록"></main>
+
+  <footer class="foot">
+    <a class="official-link" id="boardLink"
+       href="https://eminwon.sunchang.go.kr/emwp/jsp/ofr/OfrNotAncmtLSub.jsp?not_ancmt_se_code=01,02,03,04,05">공식 고시/공고 목록 보기 →</a>
+  </footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   ▶ 데이터 블록 — 공고 목록을 갱신할 때는 아래 META와 NOTICES만 바꾸면 됩니다.
+     · META.updatedAt : 마지막으로 확인한 시각 (화면 맨 위 슬림 바에 "최근 업데이트"로 표시)
+     · META.newSince  : 이 날짜(포함) 이후 등록한 공고에 "NEW" 뱃지
+     · NOTICES        : 확인된 공고 목록 (최신 등록일 순)
+         board  : "gosi"(고시/공고 게시판) | "exam"(시험/채용 게시판)
+         no     : 글번호 (목록의 번호)
+         id     : 고시/공고 상세번호 (있으면 원문 주소를 자동으로 만듦)
+         gosiNo : 공고번호 (있는 글만)
+         title  : 제목
+         dept   : 담당부서
+         date   : 등록일 (YYYY-MM-DD)
+         period : 게재기간 (있는 글만)
+         url    : 시험/채용 게시판 상세 주소 (id가 없는 글)
+   ═══════════════════════════════════════════════════════════════ */
+const META = {
+  updatedAt: "2026-12-25T18:00:00+09:00",
+  newSince: "2026-12-21",
+  boardUrl: "https://eminwon.sunchang.go.kr/emwp/jsp/ofr/OfrNotAncmtLSub.jsp?not_ancmt_se_code=01,02,03,04,05"
+};
+
+/* 고시/공고 상세 주소 (eminwon) — 글마다 id만 다르고 나머지는 같아요 */
+const GOSI_DETAIL = "https://eminwon.sunchang.go.kr/emwp/gov/mogaha/ntis/web/ofr/action/OfrAction.do?method=selectOfrNotAncmt&methodnm=selectOfrNotAncmtRegst&not_ancmt_mgt_no=";
+const GOSI_DETAIL_TAIL = "&jndinm=OfrNotAncmtEJB&context=NTIS&ofr_pageSize=10&homepage_pbs_yn=Y&subCheck=Y&not_ancmt_se_code=01,02,03,04,05&countYn=Y&list_gubun=A";
+
+const NOTICES = [
+  /* ── 고시/공고 게시판 · 공고 19건 (2026-12-25 18시 확인) ── */
+  { board: "gosi", id: "33211", no: "14952", gosiNo: "순창군 공고 제2026-1251호",
+    title: "건설업 폐업 신고에 의한 등록말소 공고",
+    dept: "건설과", date: "2026-12-24", period: "2026-12-24 ~ 2027-01-07" },
+  { board: "gosi", id: "33210", no: "14951", gosiNo: "순창군 공고 제2026-1250호",
+    title: "건설업 폐업 신고에 의한 등록말소 공고",
+    dept: "건설과", date: "2026-12-24", period: "2026-12-24 ~ 2027-01-07" },
+  { board: "gosi", id: "33209", no: "14950", gosiNo: "순창군 공고 제2026-1249호",
+    title: "2027년 농산물종합가공센터 기간제근로자 채용 최종합격자 공고",
+    dept: "농업기술과", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-28" },
+  { board: "gosi", id: "33204", no: "14949", gosiNo: "순창군 농업기술센터 농업기술과 공고 제2026-48호",
+    title: "2027년 농기계관리팀 기간제근로자 채용 최종합격자 공고",
+    dept: "농업기술과", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-26" },
+  { board: "gosi", id: "33212", no: "14948", gosiNo: "순창군 체육진흥사업소 공고 제2026-44호",
+    title: "순창군 파크골프장 시설관리 기간제 근로자 채용 최종합격자 공고",
+    dept: "체육진흥사업소", date: "2026-12-24", period: "2026-12-24 ~ 2026-12-28" },
+  { board: "gosi", id: "33198", no: "14947", gosiNo: "순창군 공고 제2026-1246호",
+    title: "2027년도 순창군보건의료원 환경정비 기간제근로자 채용 공고",
+    dept: "보건사업과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
+  { board: "gosi", id: "33197", no: "14946", gosiNo: "순창군 공고 제2026-1245호",
+    title: "2027년 경천 공중화장실 기간제근로자 공개채용 공고",
+    dept: "건설과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-30" },
+  { board: "gosi", id: "33196", no: "14945", gosiNo: "순창군 공고 제2026-1244호",
+    title: "청년근로자 기숙사 제조업분야 3차 입사 모집공고",
+    dept: "경제교통과", date: "2026-12-23", period: "2026-12-23 ~ 2027-01-20" },
+  { board: "gosi", id: "33191", no: "14944", gosiNo: "순창군 공고 제2026-1243호",
+    title: "2027년 임산물 보조사업 신청 공고",
+    dept: "산림공원과", date: "2026-12-23", period: "2026-12-23 ~ 2027-01-22" },
+  { board: "gosi", id: "33187", no: "14943", gosiNo: "순창군 공고 제2026-1242호",
+    title: "2027년 마을기업 설립 전(입문)교육 공동체 모집 공고",
+    dept: "경제교통과", date: "2026-12-23", period: "2026-12-24 ~ 2026-12-29" },
+  { board: "gosi", id: "33185", no: "14942", gosiNo: "순창군 공고 제2026-1241호",
+    title: "2027년 순창군청 청사 환경관리 기간제근로자 채용 공고",
+    dept: "재무과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-30" },
+  { board: "gosi", id: "33200", no: "14941", gosiNo: "순창군 보건의료원 공고 제2026-63호",
+    title: "순창군보건의료원 정신건강복지센터 자살예방사업 기간제근로자 채용 공고",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
+  { board: "gosi", id: "33199", no: "14940", gosiNo: "순창군 보건의료원 공고 제2026-62호",
+    title: "2027년 순창군 보건진료소 기간제근로자 채용 공고",
+    dept: "보건사업과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
+  { board: "gosi", id: "33195", no: "14939", gosiNo: "순창군 보건의료원 공고 제2026-61호",
+    title: "순창군보건의료원 구내식당 조리원 채용 공고",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28" },
+  { board: "gosi", id: "33194", no: "14938", gosiNo: "순창군 보건의료원 공고 제2026-60호",
+    title: "2027년 순창군 치매안심센터 기간제(대체인력)근로자 채용 재공고",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28" },
+  { board: "gosi", id: "33193", no: "14937", gosiNo: "순창군 보건의료원 공고 제2026-59호",
+    title: "순창군보건의료원 정신건강복지센터 기간제근로자 채용 공고",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
+  { board: "gosi", id: "33192", no: "14936", gosiNo: "순창군 보건의료원 공고 제2026-58호",
+    title: "순창군보건의료원 비전속 영상의학과 전문의 채용 공고",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-28" },
+  { board: "gosi", id: "33189", no: "14935", gosiNo: "순창군 보건의료원 공고 제2026-57호",
+    title: "순창군보건의료원 응급실 및 외래 기간제근로자(대체인력) 채용 공고",
+    dept: "의료지원과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
+  { board: "gosi", id: "33203", no: "14934", gosiNo: "순창군 농업기술센터 농업기술과 공고 제2026-47호",
+    title: "2027년 농업인상담소 기간제근로자(민간전문가) 채용 공고(수정)",
+    dept: "농업기술과", date: "2026-12-23", period: "2026-12-23 ~ 2026-12-29" },
+
+  /* ── 시험/채용 게시판 · 공고 5건 ── */
+  { board: "exam", no: "574", gosiNo: "순창군 공고 제2026-1228호",
+    title: "2027년 순창군 제1회 공무직 채용시험 시행계획 공고",
+    dept: "행정과", date: "2026-12-21",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a272480401a295b38bbd32bd" },
+  { board: "exam", no: "573",
+    title: "2026년 제1회 순창군 시간선택제임기제공무원 임용시험 서류심사 합격자 발표 및 면접시험 공고",
+    dept: "행정과", date: "2026-12-16",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a272480401a27d8aa47d394b" },
+  { board: "exam", no: "572",
+    title: "2026년 제2회 순창군 일반임기제공무원 임용시험 계획 공고",
+    dept: "행정과", date: "2026-11-25",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a0e71d7601a20fdaf0217eca" },
+  { board: "exam", no: "571",
+    title: "2026년 제1회 순창군 시간선택제임기제공무원 임용시험계획 공고",
+    dept: "행정과", date: "2026-11-25",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f0a0e71d7601a20fd8e36d7e1c" },
+  { board: "exam", no: "570",
+    title: "2026년 제3회 순창군 일반임기제공무원 임용시험 최종합격자 및 임용후보자 등록요령 공고",
+    dept: "행정과", date: "2026-08-11",
+    url: "https://www.sunchang.go.kr/board/post/view.do?boardUid=ff8080819a2f0e3b019ac828f7e74472&menuUid=ff8080819a2f0e3b019a5d1c4608166a&postUid=4028a6f09f4b44cb019ff00afd7773fc" }
+];
+
+/* ── 여기부터는 화면 그리기 코드 (보통은 손댈 필요 없음) ── */
+(function () {
+  "use strict";
+
+  var listEl = document.getElementById("noticeList");
+  var updatedEl = document.getElementById("updatedAt");
+  var countEl = document.getElementById("count");
+  var boardLink = document.getElementById("boardLink");
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+  /* "2026-12-25T18:00:00+09:00" → "2026.12.25 18:00" (문자열에서 바로 잘라 시간대 영향을 받지 않음) */
+  function fmtUpdated(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(iso || ""));
+    return m ? m[1] + "." + m[2] + "." + m[3] + " " + m[4] + ":" + m[5] : String(iso || "");
+  }
+  function fmtDate(d) {
+    return String(d || "").replace(/-/g, ".");
+  }
+  function fmtPeriod(p) {
+    return String(p || "").replace(/(\d{4})-(\d{2})-(\d{2})/g, "$1.$2.$3");
+  }
+  function isNew(n) {
+    return n.date >= META.newSince;
+  }
+  function detailUrl(n) {
+    if (n.id) return GOSI_DETAIL + encodeURIComponent(n.id) + GOSI_DETAIL_TAIL;
+    return n.url || META.boardUrl;
+  }
+
+  /* 정렬: 등록일 최신순 → 같은 날은 배열 순서(게시판 최신순). 최신 JS의 sort는 안정 정렬 */
+  var sorted = NOTICES.slice().sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return 0;
+  });
+
+  updatedEl.textContent = fmtUpdated(META.updatedAt);
+  updatedEl.setAttribute("datetime", META.updatedAt);
+  countEl.textContent = sorted.length + "건";
+  boardLink.href = META.boardUrl;
+
+  function cardHtml(n) {
+    var fresh = isNew(n);
+    var gosiNo = n.gosiNo ? '<p class="gosi-no">' + esc(n.gosiNo) + "</p>" : "";
+    var period = n.period
+      ? '<p class="period">' +
+          '<span class="period-label">게재기간</span>' +
+          '<span class="period-value">' + esc(fmtPeriod(n.period)) + "</span>" +
+        "</p>"
+      : "";
+
+    return (
+      '<article class="card' + (fresh ? " is-new" : "") + '">' +
+        '<div class="card-top">' +
+          (fresh ? '<span class="badge badge-new">NEW</span>' : "") +
+          '<span class="badge badge-dept">' + esc(n.dept) + "</span>" +
+          '<span class="posted">등록 ' + esc(fmtDate(n.date)) + "</span>" +
+        "</div>" +
+        gosiNo +
+        '<h2 class="card-title">' + esc(n.title) + "</h2>" +
+        period +
+        '<a class="btn-go" href="' + esc(detailUrl(n)) + '">원문 보기</a>' +
+      "</article>"
+    );
+  }
+
+  listEl.innerHTML = sorted.map(cardHtml).join("");
+})();
+</script>
+</body>
+</html>
