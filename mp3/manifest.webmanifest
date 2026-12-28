@@ -1,7 +1,7 @@
 {
   "name": "MP3 올인원",
   "short_name": "MP3 올인원",
-  "description": "MP3 변환·자르기·합치기를 한 화면에서 처리하는 도구",
+  "description": "영상에서 지정한 시점부터 9초만 뽑아 MP3로 저장하는 도구",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
