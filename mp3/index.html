@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>9초 MP3</title>
+<title>9초 / 전체 MP3 만들기</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#111111">
 <meta name="mobile-web-app-capable" content="yes">
@@ -38,6 +38,14 @@ h1{margin:0;font-size:24px;font-weight:900}
 .chip{appearance:none;font:inherit;font-size:13px;font-weight:500;padding:8px 6px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .chip:disabled{opacity:.35;cursor:not-allowed}
 .chip.dark{background:var(--primary);color:var(--on-primary);border-color:var(--primary);font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.segbtn{appearance:none;font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.segbtn strong{font-size:17px;font-weight:900;line-height:1.3}
+.segbtn span{font-size:12px;color:var(--sub)}
+.segbtn.on{border-color:var(--primary);background:var(--primary);color:var(--on-primary)}
+.segbtn.on span{color:var(--on-primary);opacity:.72}
+.segbtn:disabled{opacity:.5;cursor:not-allowed}
+.segbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mini{display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px}
 .mini2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .trim{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px}
@@ -65,11 +73,11 @@ audio{width:100%}
 </style></head><body>
 <div class="wrap">
   <header>
-    <div class="brand">MP3 9SEC</div>
-    <h1>9초 MP3 만들기</h1>
-    <p class="lead">영상에서 지정한 시점부터 딱 9초만 MP3로 뽑아요. 파일은 어디에도 올라가지 않고 이 화면 안에서만 처리돼요.</p>
+    <div class="brand">MP3 9SEC / FULL</div>
+    <h1>9초 / 전체 MP3 만들기</h1>
+    <p class="lead">영상에서 딱 9초만, 또는 처음부터 끝까지 전체를 MP3로 뽑아요. 파일은 어디에도 올라가지 않고 이 화면 안에서만 처리돼요.</p>
     <div class="facts" style="margin-top:8px">
-      <span class="badge ok">9초 고정</span>
+      <span class="badge ok">9초 또는 전체</span>
       <span class="badge ok">1.05배속 고정</span>
       <span class="badge ok">그냥 끊기</span>
     </div>
@@ -79,18 +87,27 @@ audio{width:100%}
   <section class="sect">
     <div class="label">① 영상 고르기</div>
     <label class="drop"><input type="file" id="file" accept="video/*,audio/*">
-      <strong>영상 파일 고르기</strong><span>MP4 · MOV · WEBM — 소리만 9초 뽑아요</span></label>
+      <strong>영상 파일 고르기</strong><span>MP4 · MOV · WEBM — 소리만 MP3로 뽑아요</span></label>
     <div class="file" id="card" hidden><div class="meta"><div class="name"></div><div class="size"></div></div></div>
   </section>
 
-  <!-- ② 시작 시점 지정 -->
+  <!-- ② 변환 범위 -->
   <section class="sect">
-    <div class="label">② 시작 시점 지정</div>
-    <p class="note" id="pickHint">영상을 고르면 미리보기와 시작 시점이 여기에 나타나요.</p>
+    <div class="label">② 변환 범위</div>
+    <div class="seg" id="modeSeg" role="radiogroup" aria-label="변환 범위">
+      <button class="segbtn on" type="button" id="mode9" role="radio" aria-checked="true" data-mode="9"><strong>9초만</strong><span>고른 시점부터 9초</span></button>
+      <button class="segbtn" type="button" id="modeFull" role="radio" aria-checked="false" data-mode="full"><strong>전체 풀</strong><span>처음부터 끝까지 전체</span></button>
+    </div>
+  </section>
+
+  <!-- ③ 시작 시점 / 미리보기 (전체 풀에서는 시작 시점 선택기 숨김) -->
+  <section class="sect">
+    <div class="label" id="step3Label">③ 시작 시점 지정</div>
+    <p class="note" id="pickHint">영상을 고르면 미리보기와 결과 길이가 여기에 나타나요.</p>
     <div class="trim" id="trim" hidden>
       <video id="pv" playsinline controls preload="metadata"></video>
       <div class="len"><span>MP3 <b id="outLen">9.0초</b></span><small id="fullLen">전체 0:00</small></div>
-      <div class="pt">
+      <div class="pt" id="ptBox">
         <div class="head"><span>시작</span><input class="time" id="startTxt" inputmode="decimal" aria-label="시작 시점"></div>
         <input type="range" id="startR" min="0" max="0" step="0.1" value="0" aria-label="시작 시점">
         <p class="note" id="rangeHint"></p>
@@ -104,12 +121,13 @@ audio{width:100%}
           <button class="chip" type="button" id="resetSel">처음으로</button>
         </div>
       </div>
+      <p class="note" id="fullHint" hidden>처음부터 끝까지 전체를 1.05배속으로 변환해요. 시작 시점은 고르지 않아요.</p>
     </div>
   </section>
 
-  <!-- ③ 9초 MP3 만들기 -->
+  <!-- ④ MP3 만들기 -->
   <section class="sect">
-    <div class="label">③ 9초 MP3 만들기</div>
+    <div class="label" id="step4Label">④ MP3 만들기</div>
     <button class="btn primary" id="go" disabled>9초 MP3 만들기</button>
   </section>
 
@@ -126,7 +144,7 @@ audio{width:100%}
 
   <div class="foot">
     <span>· MP3는 320kbps예요. 1.05배속이라 음정도 살짝 높아져요.</span>
-    <span>· 9초는 완성된 MP3 기준이에요. 원본은 시작 시점부터 9.45초 구간을 써요.</span>
+    <span>· 9초만은 완성 MP3 기준 9초(원본은 고른 시점부터 9.45초 구간), 전체 풀은 영상 처음부터 끝까지를 그대로 써요.</span>
     <span>· 변환 중에는 화면을 켜 두세요. 다른 앱으로 넘어가면 멈출 수 있어요.</span>
   </div>
 </div>
@@ -153,7 +171,7 @@ audio{width:100%}
     lastName=n; return n;
   }
 
-  let busy=false, file=null, dur=0, srcUrl=null, stopAt=null;
+  let busy=false, file=null, dur=0, srcUrl=null, stopAt=null, mode='9';
   let res=null, resUrl=null, dl=null, inViewer=false;
   let curName=pickName();
   const vid=$('pv'), sR=$('startR'), sT=$('startTxt');
@@ -168,7 +186,7 @@ audio{width:100%}
   const setStage=(t,p)=>{$('stage').textContent=t;if(p!=null){$('pct').textContent=Math.round(p)+'%';$('barFill').style.width=Math.min(100,p)+'%';}};
   const noPitch=m=>{m.preservesPitch=false;m.webkitPreservesPitch=false;m.mozPreservesPitch=false;};
   function showCard(f){const c=$('card');c.hidden=false;c.querySelector('.name').textContent=f.name;c.querySelector('.size').textContent=fmtSize(f.size);}
-  const refreshGo=()=>{ $('go').disabled=busy||!file; };
+  const refreshGo=()=>{ $('go').disabled=busy||!file; document.querySelectorAll('.segbtn').forEach(b=>{ b.disabled=busy; }); };
 
   // ---------- 오디오 처리 엔진 ----------
   async function decode(blob){
@@ -202,13 +220,34 @@ audio{width:100%}
   // ---------- 파일 고르기 + 미리보기 ----------
   function endOf(s){ return Math.min(dur, s+SRC); }
   function renderSel(){
+    if(dur<=0) return;
+    if(mode==='full'){
+      $('outLen').textContent=(dur/SPEED).toFixed(1)+'초';
+      $('fullLen').textContent='원본 '+fmtTime(dur)+' ÷ '+SPEED;
+      return;
+    }
     const s=+sR.value, e=endOf(s), outLen=(e-s)/SPEED;
     sT.value=fmtPrec(s);
     $('outLen').textContent=outLen.toFixed(1)+'초';
+    $('fullLen').textContent='전체 '+fmtTime(dur);
     $('rangeHint').textContent=(dur<=SRC)
       ? '영상이 '+SRC.toFixed(2)+'초보다 짧아 MP3는 '+outLen.toFixed(1)+'초만 만들어져요.'
       : '원본 '+fmtPrec(s)+' → '+fmtPrec(e)+' 구간('+(e-s).toFixed(2)+'초) 사용';
   }
+  function setMode(m){
+    if(busy) return;
+    mode=(m==='full')?'full':'9';
+    const full=mode==='full';
+    $('mode9').classList.toggle('on',!full); $('mode9').setAttribute('aria-checked',String(!full));
+    $('modeFull').classList.toggle('on',full); $('modeFull').setAttribute('aria-checked',String(full));
+    $('ptBox').hidden=full; $('fullHint').hidden=!full;
+    $('step3Label').textContent=full?'③ 전체 구간 미리보기':'③ 시작 시점 지정';
+    $('go').textContent=full?'전체 MP3 만들기':'9초 MP3 만들기';
+    stopAt=null; try{vid.pause();}catch(_){}
+    $('result').hidden=true; $('err').hidden=true; $('prog').hidden=true;
+    renderSel();
+  }
+  document.querySelectorAll('.segbtn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
   function setStart(v){ v=Math.min(Math.max(0,dur-SRC),Math.max(0,v)); sR.value=v; renderSel(); }
   function applySpeed(){ vid.defaultPlaybackRate=SPEED; vid.playbackRate=SPEED; noPitch(vid);
     if(dur>0){ sR.max=Math.max(0,dur-SRC).toFixed(1); setStart(+sR.value); } }
@@ -265,17 +304,21 @@ audio{width:100%}
     $('result').hidden=false; $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
   }
 
-  // ---------- 9초 MP3 만들기 ----------
-  $('go').addEventListener('click',()=>run(async()=>{
-    try{vid.pause();}catch(_){}
-    setStage('소리 추출 중',8); const dec=await decode(file);
-    const t0=Math.min(Math.max(0,+sR.value), Math.max(0,dec.duration-SRC));
-    const t1=Math.min(dec.duration, t0+SRC);
-    setStage('자르는 중',20); const ab=await render(dec,t0,t1);
-    const blob=await toMp3(ab,25);
-    curName=pickName();
-    return {blob, actual:ab.duration, t0, t1, facts:[ab.duration.toFixed(1)+'초','×'+SPEED,'그냥 끊기',KBPS+'kbps']};
-  }));
+  // ---------- 9초 / 전체 MP3 만들기 ----------
+  $('go').addEventListener('click',()=>{
+    const m=mode;
+    run(async()=>{
+      try{vid.pause();}catch(_){}
+      setStage('소리 추출 중',8); const dec=await decode(file);
+      let t0,t1;
+      if(m==='full'){ t0=0; t1=dec.duration; }
+      else { t0=Math.min(Math.max(0,+sR.value), Math.max(0,dec.duration-SRC)); t1=Math.min(dec.duration, t0+SRC); }
+      setStage('자르는 중',20); const ab=await render(dec,t0,t1);
+      const blob=await toMp3(ab,25);
+      curName=pickName();
+      return {blob, actual:ab.duration, t0, t1, facts:[(m==='full'?'전체 풀':'9초만'), ab.duration.toFixed(1)+'초','×'+SPEED,'그냥 끊기',KBPS+'kbps']};
+    });
+  });
 
   // ---------- 이름 / 저장 ----------
   $('rename').addEventListener('click',()=>{ curName=pickName(); $('resName').textContent=curName+'.mp3'; $('saveNote').textContent=''; });
