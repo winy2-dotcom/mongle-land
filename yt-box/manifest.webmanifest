@@ -1,0 +1,32 @@
+{
+  "name": "유튜브 북마크",
+  "short_name": "YT 북마크",
+  "description": "유튜브 링크를 모아 폴더로 정리하고 공식 임베드로 이어서 재생하는 웹앱 — 다운로드·음원 추출 없음",
+  "lang": "ko",
+  "start_url": "/mongle-land/yt-box/",
+  "scope": "/mongle-land/yt-box/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0f",
+  "theme_color": "#0b0b0f",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
