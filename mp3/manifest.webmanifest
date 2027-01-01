@@ -1,7 +1,7 @@
 {
   "name": "MP3 올인원",
   "short_name": "MP3 올인원",
-  "description": "영상에서 9초만 또는 전체를 뽑아 MP3로 저장하는 도구",
+  "description": "영상에서 9초만 또는 전체를 뽑아 MP3로 저장하는 도구 — 전체 풀은 노래 이름·속도(0.95x/1.0x/1.05x) 선택",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

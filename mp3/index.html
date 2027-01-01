@@ -48,6 +48,22 @@ h1{margin:0;font-size:24px;font-weight:900}
 .segbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mini{display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px}
 .mini2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.field{display:flex;flex-direction:column;gap:6px}
+.sublabel{font-size:13px;font-weight:700;color:var(--fg)}
+.sublabel small{font-weight:500;color:var(--sub);font-size:12px;margin-left:4px}
+.txt{width:100%;font:inherit;font-size:16px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg)}
+.txt::placeholder{color:var(--sub);opacity:.85}
+.txt:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--primary)}
+.txt:disabled{opacity:.5}
+.pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pill{appearance:none;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.pill b{font-size:16px;font-weight:900;line-height:1.3}
+.pill span{font-size:11px;color:var(--sub);line-height:1.3}
+.pill.on{border-color:var(--primary);background:var(--primary);color:var(--on-primary)}
+.pill.on span{color:var(--on-primary);opacity:.72}
+.pill:disabled{opacity:.5;cursor:not-allowed}
+.pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note.named{color:var(--fg)}
 .trim{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px}
 .trim video{width:100%;max-height:240px;border-radius:8px;background:#000}
 .trim.audio video{max-height:56px;background:transparent}
@@ -75,10 +91,11 @@ audio{width:100%}
   <header>
     <div class="brand">MP3 9SEC / FULL</div>
     <h1>9초 / 전체 MP3 만들기</h1>
-    <p class="lead">영상에서 딱 9초만, 또는 처음부터 끝까지 전체를 MP3로 뽑아요. 파일은 어디에도 올라가지 않고 이 화면 안에서만 처리돼요.</p>
+    <p class="lead">영상에서 딱 9초만, 또는 처음부터 끝까지 전체를 MP3로 뽑아요. 전체 풀은 노래 이름과 속도(0.95x / 1.0x / 1.05x)를 고를 수 있어요. 파일은 어디에도 올라가지 않고 이 화면 안에서만 처리돼요.</p>
     <div class="facts" style="margin-top:8px">
       <span class="badge ok">9초 또는 전체</span>
-      <span class="badge ok">1.05배속 고정</span>
+      <span class="badge ok">9초는 1.05배속 고정</span>
+      <span class="badge ok">전체는 0.95·1.0·1.05배속</span>
       <span class="badge ok">그냥 끊기</span>
     </div>
   </header>
@@ -100,7 +117,26 @@ audio{width:100%}
     </div>
   </section>
 
-  <!-- ③ 시작 시점 / 미리보기 (전체 풀에서는 시작 시점 선택기 숨김) -->
+  <!-- ③ 전체 풀 전용: 노래 이름 · 속도 -->
+  <section class="sect" id="fullOpts" hidden>
+    <div class="label">③ 노래 이름 · 속도</div>
+    <div class="field">
+      <label class="sublabel" for="songName">노래 이름 <small>선택</small></label>
+      <input class="txt" type="text" id="songName" maxlength="60" placeholder="비워 두면 랜덤 이름으로 저장" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <p class="note" id="nameHint">비워 두면 새·동물·자연 이름 중 랜덤으로 저장돼요(예: 꾀꼬리.mp3).</p>
+    </div>
+    <div class="field">
+      <span class="sublabel" id="speedTitle">속도</span>
+      <div class="pills" id="speedSeg" role="radiogroup" aria-labelledby="speedTitle">
+        <button class="pill" type="button" role="radio" aria-checked="false" data-speed="0.95"><b>0.95x</b><span>조금 느리게</span></button>
+        <button class="pill on" type="button" role="radio" aria-checked="true" data-speed="1"><b>1.0x</b><span>원래 속도</span></button>
+        <button class="pill" type="button" role="radio" aria-checked="false" data-speed="1.05"><b>1.05x</b><span>조금 빠르게</span></button>
+      </div>
+      <p class="note" id="speedNote">고른 배속만큼 속도와 음정이 함께 바뀌어요. 1.0x는 원본 그대로예요.</p>
+    </div>
+  </section>
+
+  <!-- ④/③ 시작 시점 / 미리보기 (전체 풀에서는 시작 시점 선택기 숨김) -->
   <section class="sect">
     <div class="label" id="step3Label">③ 시작 시점 지정</div>
     <p class="note" id="pickHint">영상을 고르면 미리보기와 결과 길이가 여기에 나타나요.</p>
@@ -121,13 +157,14 @@ audio{width:100%}
           <button class="chip" type="button" id="resetSel">처음으로</button>
         </div>
       </div>
-      <p class="note" id="fullHint" hidden>처음부터 끝까지 전체를 1.05배속으로 변환해요. 시작 시점은 고르지 않아요.</p>
+      <p class="note" id="fullHint" hidden>처음부터 끝까지 전체를 1.0배속으로 변환해요. 시작 시점은 고르지 않아요.</p>
     </div>
   </section>
 
   <!-- ④ MP3 만들기 -->
   <section class="sect">
     <div class="label" id="step4Label">④ MP3 만들기</div>
+    <!-- 전체 풀에서는 ⑤ MP3 만들기로 바뀜 -->
     <button class="btn primary" id="go" disabled>9초 MP3 만들기</button>
   </section>
 
@@ -143,8 +180,8 @@ audio{width:100%}
   </div>
 
   <div class="foot">
-    <span>· MP3는 320kbps예요. 1.05배속이라 음정도 살짝 높아져요.</span>
-    <span>· 9초만은 완성 MP3 기준 9초(원본은 고른 시점부터 9.45초 구간), 전체 풀은 영상 처음부터 끝까지를 그대로 써요.</span>
+    <span>· MP3는 320kbps예요. 9초만은 1.05배속 고정(음정도 살짝 높아짐), 전체 풀은 고른 배속만큼 속도와 음정이 함께 바뀌어요.</span>
+    <span>· 9초만은 완성 MP3 기준 9초(원본은 고른 시점부터 9.45초 구간), 전체 풀은 영상 처음부터 끝까지를 고른 배속으로 써요. 노래 이름을 비워 두면 랜덤 이름으로 저장돼요.</span>
     <span>· 변환 중에는 화면을 켜 두세요. 다른 앱으로 넘어가면 멈출 수 있어요.</span>
   </div>
 </div>
@@ -155,10 +192,12 @@ audio{width:100%}
   const $=id=>document.getElementById(id);
   const AC=window.AudioContext||window.webkitAudioContext;
   const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-  const OUT=9;                // 완성 MP3 길이(초)
-  const SPEED=1.05;           // 고정 배속
-  const SRC=OUT*SPEED;        // 원본에서 쓰는 구간 길이(9.45초)
+  const OUT=9;                // 9초만: 완성 MP3 길이(초)
+  const SPEED=1.05;           // 9초만: 고정 배속
+  const SRC=OUT*SPEED;        // 9초만: 원본에서 쓰는 구간 길이(9.45초)
+  const FULL_SPEEDS=[0.95,1,1.05]; // 전체 풀: 고를 수 있는 배속
   const RATE=44100, KBPS=320;
+  const spdTxt=s=>s===1?'1.0':String(s);
 
   // 랜덤 파일명 풀 (새·동물·자연 이름)
   const NAMES=['뻐꾸기','올빼미','두루미','부엉이','소쩍새','물총새','딱따구리','파랑새','동박새','박새','참새','제비','까치','까마귀','솔개','독수리','후투티','백로','왜가리','황새','기러기','원앙','청둥오리','갈매기','꾀꼬리','뱁새','굴뚝새','종달새','노랑할미새','직박구리','오목눈이',
@@ -171,7 +210,21 @@ audio{width:100%}
     lastName=n; return n;
   }
 
-  let busy=false, file=null, dur=0, srcUrl=null, stopAt=null, mode='9';
+  // 노래 이름 정리: 금지 문자(/ \ : * ? " < > |) 제거, 끝 점·공백 제거, 사용자가 붙인 .mp3 떼기
+  function sanitizeName(raw){
+    let s=String(raw==null?'':raw).replace(/[\u0000-\u001f\u007f]/g,' ');
+    for(let i=0;i<3;i++){ s=s.replace(/[\s.]+$/,''); if(/\.mp3$/i.test(s)) s=s.slice(0,-4); else break; }
+    s=s.replace(/[/\\:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+    s=s.replace(/^[.\s]+/,'').replace(/[.\s]+$/,'');
+    return s.slice(0,60).replace(/[.\s]+$/,'').trim();
+  }
+  function updateNameHint(){
+    const n=sanitizeName($('songName').value), h=$('nameHint');
+    h.textContent=n?('저장 파일 이름: '+n+'.mp3'):'비워 두면 새·동물·자연 이름 중 랜덤으로 저장돼요(예: 꾀꼬리.mp3).';
+    h.classList.toggle('named',!!n);
+  }
+
+  let busy=false, file=null, dur=0, srcUrl=null, stopAt=null, mode='9', fullSpeed=1;
   let res=null, resUrl=null, dl=null, inViewer=false;
   let curName=pickName();
   const vid=$('pv'), sR=$('startR'), sT=$('startTxt');
@@ -186,7 +239,7 @@ audio{width:100%}
   const setStage=(t,p)=>{$('stage').textContent=t;if(p!=null){$('pct').textContent=Math.round(p)+'%';$('barFill').style.width=Math.min(100,p)+'%';}};
   const noPitch=m=>{m.preservesPitch=false;m.webkitPreservesPitch=false;m.mozPreservesPitch=false;};
   function showCard(f){const c=$('card');c.hidden=false;c.querySelector('.name').textContent=f.name;c.querySelector('.size').textContent=fmtSize(f.size);}
-  const refreshGo=()=>{ $('go').disabled=busy||!file; document.querySelectorAll('.segbtn').forEach(b=>{ b.disabled=busy; }); };
+  const refreshGo=()=>{ $('go').disabled=busy||!file; document.querySelectorAll('.segbtn').forEach(b=>{ b.disabled=busy; }); document.querySelectorAll('#speedSeg .pill').forEach(b=>{ b.disabled=busy; }); $('songName').disabled=busy; };
 
   // ---------- 오디오 처리 엔진 ----------
   async function decode(blob){
@@ -195,11 +248,12 @@ audio{width:100%}
     catch(_){ throw new Error('이 파일에서 소리를 읽지 못했어요. 소리가 없거나 폰이 지원하지 않는 형식일 수 있어요.'); }
     finally{ try{ctx.close();}catch(_){} }
   }
-  // t0~t1 구간을 1.05배속으로(음정도 같이 올라감), 페이드 없이 그대로 렌더
-  async function render(dec,t0,t1){
-    const ch=Math.min(2,dec.numberOfChannels), outLen=(t1-t0)/SPEED;
+  // t0~t1 구간을 speed배속으로(음정도 같이 올라감/내려감), 페이드 없이 그대로 렌더
+  async function render(dec,t0,t1,speed){
+    const sp=speed||SPEED;
+    const ch=Math.min(2,dec.numberOfChannels), outLen=(t1-t0)/sp;
     const off=new OAC(ch,Math.max(1,Math.round(outLen*RATE)),RATE);
-    const s=off.createBufferSource(); s.buffer=dec; s.playbackRate.value=SPEED; s.connect(off.destination);
+    const s=off.createBufferSource(); s.buffer=dec; s.playbackRate.value=sp; s.connect(off.destination);
     s.start(0,t0,t1-t0);
     return off.startRendering();
   }
@@ -222,8 +276,8 @@ audio{width:100%}
   function renderSel(){
     if(dur<=0) return;
     if(mode==='full'){
-      $('outLen').textContent=(dur/SPEED).toFixed(1)+'초';
-      $('fullLen').textContent='원본 '+fmtTime(dur)+' ÷ '+SPEED;
+      $('outLen').textContent=(dur/fullSpeed).toFixed(1)+'초';
+      $('fullLen').textContent='원본 '+fmtTime(dur)+' ÷ '+spdTxt(fullSpeed);
       return;
     }
     const s=+sR.value, e=endOf(s), outLen=(e-s)/SPEED;
@@ -240,17 +294,32 @@ audio{width:100%}
     const full=mode==='full';
     $('mode9').classList.toggle('on',!full); $('mode9').setAttribute('aria-checked',String(!full));
     $('modeFull').classList.toggle('on',full); $('modeFull').setAttribute('aria-checked',String(full));
-    $('ptBox').hidden=full; $('fullHint').hidden=!full;
-    $('step3Label').textContent=full?'③ 전체 구간 미리보기':'③ 시작 시점 지정';
+    $('ptBox').hidden=full; $('fullHint').hidden=!full; $('fullOpts').hidden=!full;
+    $('step3Label').textContent=full?'④ 전체 구간 미리보기':'③ 시작 시점 지정';
+    $('step4Label').textContent=full?'⑤ MP3 만들기':'④ MP3 만들기';
     $('go').textContent=full?'전체 MP3 만들기':'9초 MP3 만들기';
     stopAt=null; try{vid.pause();}catch(_){}
     $('result').hidden=true; $('err').hidden=true; $('prog').hidden=true;
-    renderSel();
+    applySpeed(); renderSel();
   }
   document.querySelectorAll('.segbtn').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  function setSpeed(s){
+    if(busy) return;
+    s=FULL_SPEEDS.includes(+s)?+s:1; fullSpeed=s;
+    document.querySelectorAll('#speedSeg .pill').forEach(b=>{ const on=+b.dataset.speed===s; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); });
+    $('fullHint').textContent='처음부터 끝까지 전체를 '+spdTxt(s)+'배속으로 변환해요. 시작 시점은 고르지 않아요.';
+    applySpeed(); renderSel();
+  }
+  document.querySelectorAll('#speedSeg .pill').forEach(b=>b.addEventListener('click',()=>setSpeed(+b.dataset.speed)));
+  $('speedSeg').addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'&&e.key!=='ArrowUp'&&e.key!=='ArrowDown') return;
+    e.preventDefault(); const i=FULL_SPEEDS.indexOf(fullSpeed), d=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1;
+    const n=FULL_SPEEDS[(i+d+FULL_SPEEDS.length)%FULL_SPEEDS.length]; setSpeed(n);
+    const el=document.querySelector('#speedSeg .pill[data-speed="'+n+'"]'); if(el) el.focus();
+  });
   function setStart(v){ v=Math.min(Math.max(0,dur-SRC),Math.max(0,v)); sR.value=v; renderSel(); }
-  function applySpeed(){ vid.defaultPlaybackRate=SPEED; vid.playbackRate=SPEED; noPitch(vid);
-    if(dur>0){ sR.max=Math.max(0,dur-SRC).toFixed(1); setStart(+sR.value); } }
+  function applySpeed(){ const sp=mode==='full'?fullSpeed:SPEED; vid.defaultPlaybackRate=sp; vid.playbackRate=sp; noPitch(vid);
+    if(dur>0){ if(mode==='full'){ renderSel(); } else { sR.max=Math.max(0,dur-SRC).toFixed(1); setStart(+sR.value); } } }
   function enableTrim(d){
     if(!isFinite(d)||d<=0){ $('trim').hidden=true; $('pickHint').hidden=false; dur=0; return; }
     dur=d; $('fullLen').textContent='전체 '+fmtTime(d); sR.value=0; applySpeed();
@@ -298,6 +367,7 @@ audio{width:100%}
     res=r; resUrl=URL.createObjectURL(r.blob);
     setStage('완료',100);
     $('resName').textContent=curName+'.mp3';
+    $('rename').hidden=!!r.locked;
     $('facts').innerHTML=''; r.facts.concat(fmtSize(r.blob.size)).forEach(t=>{const s=document.createElement('span');s.className='badge';s.textContent=t;$('facts').appendChild(s);});
     $('player').src=resUrl;
     $('saveNote').textContent='';
@@ -306,19 +376,28 @@ audio{width:100%}
 
   // ---------- 9초 / 전체 MP3 만들기 ----------
   $('go').addEventListener('click',()=>{
-    const m=mode;
+    const m=mode, spd=(m==='full'?fullSpeed:SPEED);
+    const typed=(m==='full')?sanitizeName($('songName').value):'';
     run(async()=>{
       try{vid.pause();}catch(_){}
       setStage('소리 추출 중',8); const dec=await decode(file);
       let t0,t1;
       if(m==='full'){ t0=0; t1=dec.duration; }
       else { t0=Math.min(Math.max(0,+sR.value), Math.max(0,dec.duration-SRC)); t1=Math.min(dec.duration, t0+SRC); }
-      setStage('자르는 중',20); const ab=await render(dec,t0,t1);
+      setStage('자르는 중',20); const ab=await render(dec,t0,t1,spd);
       const blob=await toMp3(ab,25);
-      curName=pickName();
-      return {blob, actual:ab.duration, t0, t1, facts:[(m==='full'?'전체 풀':'9초만'), ab.duration.toFixed(1)+'초','×'+SPEED,'그냥 끊기',KBPS+'kbps']};
+      if(typed) curName=typed; else curName=pickName();
+      const facts=(m==='full')
+        ? ['전체 풀', ab.duration.toFixed(1)+'초', spdTxt(spd)+'x 배속', '그냥 끊기', KBPS+'kbps']
+        : ['9초만', ab.duration.toFixed(1)+'초', '×'+SPEED, '그냥 끊기', KBPS+'kbps'];
+      return {blob, actual:ab.duration, t0, t1, locked:(m==='full'&&!!typed), facts};
     });
   });
+
+  // ---------- 전체 풀: 노래 이름 입력 ----------
+  $('songName').addEventListener('input',updateNameHint);
+  $('songName').addEventListener('change',()=>{ const n=sanitizeName($('songName').value); if($('songName').value!==n) $('songName').value=n; updateNameHint(); });
+  $('songName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('songName').blur(); } });
 
   // ---------- 이름 / 저장 ----------
   $('rename').addEventListener('click',()=>{ curName=pickName(); $('resName').textContent=curName+'.mp3'; $('saveNote').textContent=''; });
